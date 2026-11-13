@@ -8,10 +8,10 @@ public class schoolData {
     public static ArrayList<students> students =  new ArrayList<>();
     public static ArrayList<courses> courses = new ArrayList<>();
     public static ArrayList<sections> sections = new ArrayList<>();
+    public static ArrayList<grades> grades = new ArrayList<>();
     
-    
-    
-    //Load Database
+
+    //Students
     public static void loadStudents(){
         students.clear();
         String sql = "SELECT * FROM students";
@@ -26,38 +26,6 @@ public class schoolData {
         }
     }
     
-    public static void loadCourses(){
-        courses.clear();
-        String sql = "SELECT * FROM courses";
-        try (Connection kon = dbConnection.getConnections();
-                Statement stmt = kon.createStatement();
-                ResultSet rs = stmt.executeQuery(sql)){
-            while (rs.next()){
-                courses.add(new courses(rs.getString("course_id"), rs.getString("course_name")));
-            }
-            
-        }catch(SQLException e){
-                e.printStackTrace();
-                } 
-    }
-    
-    public static void loadSections(){
-        sections.clear();
-        String sql = "SELECT * FROM sections";
-        try (Connection kon = dbConnection.getConnections();
-                Statement stmt = kon.createStatement();
-                ResultSet rs = stmt.executeQuery(sql)){
-            while(rs.next()){
-                sections.add(new sections(rs.getString("section_id"), rs.getString("section_name"),
-                        rs.getString("schedule_days")));
-            }
-        }catch(SQLException e){
-            e.printStackTrace();
-        }
-    }
-    
-    
-    //Insert to Database
     public static void addStudentToDatabase(String name, String sectionID){
         String sql = "INSERT INTO students (name,section_id) VALUES (?,?)";
         
@@ -70,8 +38,56 @@ public class schoolData {
             loadStudents();
         }catch (SQLException e){
             e.printStackTrace();
+        }          
+    }
+    
+    public static void updateStudentToDatabase(int studentId, String newName, String newSectionId) {
+        String sql = "UPDATE students SET name = ?, section_id = ? WHERE student_id = ?";
+
+        try (Connection kon = dbConnection.getConnections();
+             PreparedStatement pstmt = kon.prepareStatement(sql)) {
+
+            pstmt.setString(1, newName);
+            pstmt.setString(2, newSectionId);
+            pstmt.setInt(3, studentId);
+            pstmt.executeUpdate();
+            System.out.println("Student successfully updated in the database!");
+            loadStudents();
+        }catch(SQLException e){
+            System.out.println("Failed to update student.");
+            e.printStackTrace();
         }
-                
+    }
+    
+    public static void deleteStudentToDatabase(int studentId){
+        String sql = "DELETE FROM students WHERE student_id = ?";
+        try (Connection kon = dbConnection.getConnections();
+                PreparedStatement pstmt = kon.prepareStatement(sql)){
+            
+            pstmt.setInt(1, studentId);
+            pstmt.executeUpdate();
+            System.out.println("Student deleted Successfully from the Database");
+            loadStudents();
+        }catch(SQLException e){
+            System.out.println("Failed to delete student from the database");
+            e.printStackTrace();
+        }
+    }
+    
+    //Courses
+    public static void loadCourses(){
+        courses.clear();
+        String sql = "SELECT * FROM courses";
+        try (Connection kon = dbConnection.getConnections();
+                Statement stmt = kon.createStatement();
+                ResultSet rs = stmt.executeQuery(sql)){
+            while (rs.next()){
+                courses.add(new courses(rs.getString("course_id"), rs.getString("course_name")));
+            }
+            
+        }catch(SQLException e){
+                e.printStackTrace();
+        } 
     }
     
     public static void addCourseToDatabase(String courseID, String coursename){
@@ -83,6 +99,54 @@ public class schoolData {
             pstmt.executeUpdate();
             System.out.println("Course added Successfully");
             loadCourses();
+        }catch(SQLException e){
+            e.printStackTrace();
+        }
+    }
+    
+    public static void updateCourseToDatabase(String courseID, String newCourseID, String newCourseName){
+        String sql = "UPDATE courses SET course_id = ?, course_name = ? WHERE course_id = ?";
+        
+        try(Connection kon = dbConnection.getConnections();
+             PreparedStatement pstmt = kon.prepareStatement(sql)){
+            
+            pstmt.setString(1, newCourseID);
+            pstmt.setString(2, newCourseName);
+            pstmt.setString(3, courseID);
+            pstmt.executeUpdate();
+            System.out.println("Course Successfully updated in the database!");
+            loadCourses();
+        }catch(SQLException e){
+            System.out.println("Failed to update course.");
+            e.printStackTrace();
+        }
+    }
+    
+    public static void deleteCourseToDatabase(String courseID){
+        String sql = "DELETE FROM courses WHERE course_id = ?";
+        try(Connection kon = dbConnection.getConnections();
+                PreparedStatement pstmt = kon.prepareStatement(sql)){
+            
+            pstmt.setString(1, courseID);
+            pstmt.executeUpdate();
+            System.out.println("Course Deleted Successfully from the Database");
+        }catch(SQLException e){
+            System.out.println("Failed to delete course from the database");
+            e.printStackTrace();
+        }
+    }
+    
+    //Sections
+    public static void loadSections(){
+        sections.clear();
+        String sql = "SELECT * FROM sections";
+        try (Connection kon = dbConnection.getConnections();
+                Statement stmt = kon.createStatement();
+                ResultSet rs = stmt.executeQuery(sql)){
+            while(rs.next()){
+                sections.add(new sections(rs.getString("section_id"), rs.getString("section_name"),
+                        rs.getString("schedule_days")));
+            }
         }catch(SQLException e){
             e.printStackTrace();
         }
@@ -103,44 +167,7 @@ public class schoolData {
         }
     }
     
-    //Edit Database
-    public static void updateStudent(int studentId, String newName, String newSectionId) {
-        String sql = "UPDATE students SET name = ?, section_id = ? WHERE student_id = ?";
-
-        try (Connection kon = dbConnection.getConnections();
-             PreparedStatement pstmt = kon.prepareStatement(sql)) {
-
-            pstmt.setString(1, newName);
-            pstmt.setString(2, newSectionId);
-            pstmt.setInt(3, studentId);
-            pstmt.executeUpdate();
-            System.out.println("Student successfully updated in the database!");
-            loadStudents();
-        }catch(SQLException e){
-            System.out.println("Failed to update student.");
-            e.printStackTrace();
-        }
-    }
-    
-    public static void updateCourse(String courseID, String newCourseID, String newCourseName){
-        String sql = "UPDATE courses SET course_id = ?, course_name = ? WHERE course_id = ?";
-        
-        try(Connection kon = dbConnection.getConnections();
-             PreparedStatement pstmt = kon.prepareStatement(sql)){
-            
-            pstmt.setString(1, newCourseID);
-            pstmt.setString(2, newCourseName);
-            pstmt.setString(3, courseID);
-            pstmt.executeUpdate();
-            System.out.println("Course Successfully updated in the database!");
-            loadCourses();
-        }catch(SQLException e){
-            System.out.println("Failed to update course.");
-            e.printStackTrace();
-        }
-    }
-    
-    public static void updateSection(String sectionID, String newSectionID, String newSectionName, String newScheduleDays){
+    public static void updateSectionToDatabase(String sectionID, String newSectionID, String newSectionName, String newScheduleDays){
         String sql = "UPDATE sections SET section_id = ?, section_name = ?, schedule_days = ? WHERE section_id = ?";
         try(Connection kon = dbConnection.getConnections();
              PreparedStatement pstmt = kon.prepareStatement(sql)){
@@ -156,37 +183,8 @@ public class schoolData {
             e.printStackTrace();
         }
     }
-    //Delete From DataBase
-    public static void deleteStudent(int studentId){
-        String sql = "DELETE FROM students WHERE student_id = ?";
-        try (Connection kon = dbConnection.getConnections();
-                PreparedStatement pstmt = kon.prepareStatement(sql)){
-            
-            pstmt.setInt(1, studentId);
-            pstmt.executeUpdate();
-            System.out.println("Student deleted Successfully from the Database");
-            loadStudents();
-        }catch(SQLException e){
-            System.out.println("Failed to delete student from the database");
-            e.printStackTrace();
-        }
-    }
     
-    public static void deleteCourse(String courseID){
-        String sql = "DELETE FROM courses WHERE course_id = ?";
-        try(Connection kon = dbConnection.getConnections();
-                PreparedStatement pstmt = kon.prepareStatement(sql)){
-            
-            pstmt.setString(1, courseID);
-            pstmt.executeUpdate();
-            System.out.println("Course Deleted Successfully from the Database");
-        }catch(SQLException e){
-            System.out.println("Failed to delete course from the database");
-            e.printStackTrace();
-        }
-    }
-    
-    public static void deleteSection(String sectionID){
+    public static void deleteSectionToDatabase(String sectionID){
         String sql = "DELETE FROM sections WHERE section_id = ?";
         try(Connection kon = dbConnection.getConnections();
                 PreparedStatement pstmt = kon.prepareStatement(sql)){
@@ -196,6 +194,68 @@ public class schoolData {
             System.out.println("Section Deleted Successfully from the Database");
         }catch(SQLException e){
             System.out.println("Failed to delete section from the database");
+            e.printStackTrace();
+        }
+    }
+    
+    //Grades
+    public static void loadGrades(){
+        grades.clear();
+        String sql = "SELECT * FROM grades";
+        try(Connection kon = dbConnection.getConnections();
+                Statement stmt = kon.createStatement();
+                ResultSet rs = stmt.executeQuery(sql)){
+            while(rs.next()){
+                grades.add(new grades(rs.getInt("grade_id"), rs.getString("student_id"), rs.getString("course_id"), 
+                        rs.getDouble("grade_value")));
+            }
+            
+        }catch(SQLException e){
+            e.printStackTrace();
+        }
+        
+    }
+    
+    public static void addGradesToDatabase(int gradeID, String studentID, String courseID, double gradeValue){
+        String sql = "INSERT INTO grades (student_id, course_id, grade_value) VALUES (?,?,?)";
+        try(Connection kon = dbConnection.getConnections();
+                PreparedStatement pstmt = kon.prepareStatement(sql)){
+            pstmt.setString(2, studentID);
+            pstmt.setString(3, courseID);
+            pstmt.setDouble(3, gradeValue);
+            pstmt.executeUpdate();
+            System.out.println("Grade added Successfully");
+            loadGrades();
+            
+        }catch(SQLException e){
+            e.printStackTrace();
+        }
+    }
+    
+    public static void updateGradesToDatabase(int gradeID, double newGradeValue){
+        String sql = "UPDATE grades SET grade_value =?  WHERE grade_id = ?" ;
+        try (Connection kon = dbConnection.getConnections();
+                PreparedStatement pstmt = kon.prepareStatement(sql)) {
+            pstmt.setDouble(1, newGradeValue);
+            pstmt.setInt(2, gradeID);
+            pstmt.executeUpdate();
+            System.out.println("Grade successfully updated!");
+            loadGrades();
+        }catch(SQLException e){
+        e.printStackTrace();
+        }
+    }
+    
+    public static void deleteGradeToDatabase(int gradeId){
+        String sql = "DELETE FROM grades WHERE grade_id = ?";
+        try (Connection kon = dbConnection.getConnections();
+         PreparedStatement pstmt = kon.prepareStatement(sql)){
+            pstmt.setInt(1, gradeId);
+            pstmt.executeUpdate();
+            System.out.println("Grade deleted successfully!");
+            loadGrades();
+        }catch(SQLException e){
+            System.out.println("Failed to delete grade.");
             e.printStackTrace();
         }
     }

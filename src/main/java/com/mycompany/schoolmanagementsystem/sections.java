@@ -8,6 +8,7 @@ public class sections {
         this.sectionName = sectionName;
         this.scheduleDays = scheduleDays;
     }
+    //Getters
     public String getSectionID(){
         return sectionID;
     }
@@ -16,6 +17,7 @@ public class sections {
     }
     public String getScheduleDays(){
         return scheduleDays;
+    //Setters
     }
     public void setSectionID(String sectionID){
         this.sectionID = sectionID; 

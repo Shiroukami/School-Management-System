@@ -9,14 +9,14 @@ public class courses {
         this.coursename = coursename;   
     }
     
-    //Getters & Setters
+    //Getters 
     public String getCourseID(){
         return courseID;
     }
     public String getCourseName(){
         return coursename;
     }
-    
+    //Setters
     public void setCourseID(String courseID){
         this.courseID = courseID;
     }

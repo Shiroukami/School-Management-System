@@ -20,7 +20,7 @@ public class students {
     public String getSectionID(){
         return sectionID;     
     }
-    
+    //Setters
     public void setStudentID(int studentID){
         this.studentID = studentID;
     }

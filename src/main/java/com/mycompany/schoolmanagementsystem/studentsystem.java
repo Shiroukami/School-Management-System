@@ -11,11 +11,26 @@ public class studentsystem extends JFrame implements ActionListener {
     private JLabel lblTitle, lblSearch;
     private JTextField txtSearch;
     private DefaultTableModel tblmdlstudents;
-    private static final String[] tblcolstudents = {"Student ID", "Student Name", "Section"};
+    private static final String[] tblcolstudents = {"Student ID", "Last Name","First Name","Middle Name", "Section"};
     private JTable tblStudents;
     private JScrollPane scrollPane;
+    public static studentsystem instance;
 
-    
+    public void tableLoadStudents(){
+        schoolData.loadStudents();
+        tblmdlstudents.setRowCount(0);
+        
+        for(students s: schoolData.students){
+            Object[] row = {
+                s.getStudentID(),
+                s.getstudentLastName(),
+                s.getstudentFirstName(),
+                s.getstudentMiddleName(),
+                s.getSectionID()
+            };
+            tblmdlstudents.addRow(row);
+        }
+    }
     studentsystem(){
         
         setTitle("School Management System");
@@ -23,6 +38,7 @@ public class studentsystem extends JFrame implements ActionListener {
         setLayout(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
+        instance = this;
         
         // Back Button
         btnBack = new JButton("<- Back To Home");
@@ -58,6 +74,7 @@ public class studentsystem extends JFrame implements ActionListener {
         scrollPane = new JScrollPane(tblStudents);
         scrollPane.setBounds(100, 150, 880, 300);
         add(scrollPane);
+        tableLoadStudents();
         
         // Bottom Buttons
         btnAdd = new JButton("Add Student");
@@ -73,6 +90,7 @@ public class studentsystem extends JFrame implements ActionListener {
         add(btnDelete);
         
         btnBack.addActionListener(this);
+        btnAdd.addActionListener(this);
     }
 
     @Override
@@ -81,6 +99,10 @@ public class studentsystem extends JFrame implements ActionListener {
             homeMenu sMS = new homeMenu();
             sMS.setVisible(true);
             this.dispose();
+            
+        }else if (e.getSource() == btnAdd){
+            fillOut fomenu = new fillOut();
+            fomenu.setVisible(true);
         }
     }
  

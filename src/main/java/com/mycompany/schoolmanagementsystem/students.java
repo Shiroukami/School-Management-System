@@ -1,12 +1,16 @@
 package com.mycompany.schoolmanagementsystem;
 public class students {
     private int studentID;
-    private String studentname;
+    private String studentfname;
+    private String studentlname;
+    private String studentmname;
     private String sectionID;
     
-    public students(int studentID, String studentname, String sectionID){
+    public students(int studentID, String studentfname, String studentlname, String studentmname, String sectionID){
         this.studentID = studentID;
-        this.studentname = studentname;
+        this.studentfname = studentfname;
+        this.studentlname = studentlname;
+        this.studentmname = studentmname;
         this.sectionID = sectionID;
     }
     
@@ -14,8 +18,14 @@ public class students {
     public int getStudentID(){
         return studentID;     
     }
-    public String getstudentName(){
-        return studentname;     
+    public String getstudentFirstName(){
+        return studentfname;     
+    }
+    public String getstudentLastName(){
+        return studentlname;     
+    }
+    public String getstudentMiddleName(){
+        return studentmname;     
     }
     public String getSectionID(){
         return sectionID;     
@@ -24,7 +34,13 @@ public class students {
     public void setStudentID(int studentID){
         this.studentID = studentID;
     }
-    public void setStudentName(String studentName){
-        this.studentname = studentName;
+    public void setStudentFirstName(String studentFirstName){
+        this.studentfname = studentFirstName;
+    }
+    public void setStudentLastName(String studentLastName){
+        this.studentlname = studentLastName;
+    }
+    public void setStudentMiddleName(String studentMiddleName){
+        this.studentmname = studentMiddleName;
     }
 }

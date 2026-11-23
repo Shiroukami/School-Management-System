@@ -19,20 +19,26 @@ public class schoolData {
                 Statement stmt = kon.createStatement();
                 ResultSet rs = stmt.executeQuery(sql)){
             while (rs.next()){
-                students.add(new students(rs.getInt("student_id"), rs.getString("name"), rs.getString("section_id")));
+                students.add(new students(rs.getInt("student_id"),
+                        rs.getString("first_name"),
+                        rs.getString("last_name"),
+                        rs.getString("middle_name"), 
+                        rs.getString("section_id")));
             }
         }catch (SQLException e){
             e.printStackTrace();
         }
     }
     
-    public static void addStudentToDatabase(String name, String sectionID){
-        String sql = "INSERT INTO students (name,section_id) VALUES (?,?)";
+    public static void addStudentToDatabase(String lastName,String firstName,String middleName, String sectionID){
+        String sql = "INSERT INTO students (last_name,first_name,middle_name,section_id) VALUES (?,?,?,?)";
         
         try (Connection kon = dbConnection.getConnections();
                 PreparedStatement pstmt = kon.prepareStatement(sql)){
-            pstmt.setString(1, name);
-            pstmt.setString(2, sectionID);
+            pstmt.setString(1, lastName);
+            pstmt.setString(2, firstName);
+            pstmt.setString(3, middleName);
+            pstmt.setString(4, sectionID);
             pstmt.executeUpdate();
             System.out.println("Student added Successfully!");
             loadStudents();
@@ -197,6 +203,7 @@ public class schoolData {
             e.printStackTrace();
         }
     }
+   
     
     //Grades
     public static void loadGrades(){

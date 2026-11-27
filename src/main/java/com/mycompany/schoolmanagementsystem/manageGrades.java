@@ -16,7 +16,14 @@ public class manageGrades extends JFrame implements ActionListener {
     private JTextField gradetxtfield,searchtxtfield;
     private JLabel title, sectionfiltertxt, gradeentry, coursename, studtitle, gradestitle,searchtitle;
     private JComboBox <String> sectionsfilter;
-    private static final String[] sections = {"DIT 2-1", "DIT 1-1"};// might change later
+    private void populatecmbbox(){
+        schoolData.loadSections();
+        sectionsfilter.removeAllItems();
+        
+        for(sections ids: schoolData.sections){
+            sectionsfilter.addItem(ids.getSectionID());
+        }
+    }
     
     manageGrades(){
         setTitle("School Management System");
@@ -54,7 +61,7 @@ public class manageGrades extends JFrame implements ActionListener {
         sectionfiltertxt.setBounds(390, 160, 75, 25);
         add(sectionfiltertxt);
         
-        sectionsfilter = new JComboBox<>(sections);
+        sectionsfilter = new JComboBox<>();
         sectionsfilter.setBounds(450, 160, 100, 25);
         add(sectionsfilter);
         

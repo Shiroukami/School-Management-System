@@ -10,6 +10,8 @@ public class fillOut extends JFrame implements ActionListener{
     private JLabel fnametitle,mnametitle,lnametitle,sectiontitle, examplename;
     private JTextField fnametf,mnametf,lnametf;
     private JComboBox<String> sectionlist;
+    private boolean editMode = false;
+    private int editingStudentId = -1;
     
     private void populatecmbbox(){
         schoolData.loadSections();
@@ -70,6 +72,20 @@ public class fillOut extends JFrame implements ActionListener{
         addbtn.addActionListener(this);
         backbtn.addActionListener(this);
     }
+    
+    fillOut(students studentToEdit){
+        this();
+        this.editMode = true;
+        this.editingStudentId = studentToEdit.getStudentID();
+        
+        setTitle("Edit student");
+        addbtn.setText("Save");
+
+        fnametf.setText(studentToEdit.getstudentFirstName());
+        mnametf.setText(studentToEdit.getstudentMiddleName());
+        lnametf.setText(studentToEdit.getstudentLastName());
+        sectionlist.setSelectedItem(studentToEdit.getSectionID());
+    }
 
     @Override
     public void actionPerformed(ActionEvent e) {
@@ -83,10 +99,18 @@ public class fillOut extends JFrame implements ActionListener{
                     !smname.isEmpty() &&
                     sectionIndexSelected != -1){
                 String secID = (String) sectionlist.getSelectedItem();
-                schoolData.addStudentToDatabase(slname, sfname, smname, secID);
-                JOptionPane.showMessageDialog(this,slname +", "+ sfname + ""+smname+". is Successfully enrolled to "+ secID   , "INFO", JOptionPane.INFORMATION_MESSAGE);
-                this.dispose();
-                studentsystem.instance.tableLoadStudents();
+                if(editMode){
+                    schoolData.updateStudentToDatabase(editingStudentId, slname, sfname, smname,secID);
+                    JOptionPane.showMessageDialog(this,"Succesfully edited student " + editingStudentId  , "INFO", JOptionPane.INFORMATION_MESSAGE);
+                    this.dispose();
+                    studentsystem.instance.tableLoadStudents();
+                }else{
+                   schoolData.addStudentToDatabase(slname, sfname, smname, secID);
+                    JOptionPane.showMessageDialog(this,slname +", "+ sfname + ""+smname+". is Successfully enrolled to "+ secID   , "INFO", JOptionPane.INFORMATION_MESSAGE);
+                    this.dispose();
+                    studentsystem.instance.tableLoadStudents(); 
+                }
+             
             }else{
                 JOptionPane.showMessageDialog(this,"Please Enter Student Name & Select A Section" , "Error", JOptionPane.ERROR_MESSAGE);
             }

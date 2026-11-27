@@ -47,15 +47,17 @@ public class schoolData {
         }          
     }
     
-    public static void updateStudentToDatabase(int studentId, String newName, String newSectionId) {
-        String sql = "UPDATE students SET name = ?, section_id = ? WHERE student_id = ?";
-
+    public static void updateStudentToDatabase(int studentId, String newLName, String newFName, String newMName,String newSecID) {
+        String sql = "UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, section_id = ? WHERE student_id = ?";
+        
         try (Connection kon = dbConnection.getConnections();
              PreparedStatement pstmt = kon.prepareStatement(sql)) {
 
-            pstmt.setString(1, newName);
-            pstmt.setString(2, newSectionId);
-            pstmt.setInt(3, studentId);
+            pstmt.setString(1, newLName);
+            pstmt.setString(2, newFName);
+            pstmt.setString(3, newMName);
+            pstmt.setString(4, newSecID);
+            pstmt.setInt(5, studentId);
             pstmt.executeUpdate();
             System.out.println("Student successfully updated in the database!");
             loadStudents();

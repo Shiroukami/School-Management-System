@@ -68,9 +68,16 @@ public class studentsystem extends JFrame implements ActionListener {
         add(btnSearch);
 
         // Table
-        tblmdlstudents = new DefaultTableModel(tblcolstudents, 0);
+        tblmdlstudents = new DefaultTableModel(tblcolstudents, 0){
+        @Override
+            public boolean isCellEditable(int row, int column) {
+            return false;
+            }
+        };
         tblStudents = new JTable(tblmdlstudents);
         tblStudents.setFillsViewportHeight(true);
+        tblStudents.getTableHeader().setReorderingAllowed(false);
+        tblStudents.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         scrollPane = new JScrollPane(tblStudents);
         scrollPane.setBounds(100, 150, 880, 300);
         add(scrollPane);
@@ -91,6 +98,7 @@ public class studentsystem extends JFrame implements ActionListener {
         
         btnBack.addActionListener(this);
         btnAdd.addActionListener(this);
+        btnEdit.addActionListener(this);
     }
 
     @Override
@@ -103,6 +111,26 @@ public class studentsystem extends JFrame implements ActionListener {
         }else if (e.getSource() == btnAdd){
             fillOut fomenu = new fillOut();
             fomenu.setVisible(true);
+            
+        }else if (e.getSource() == btnEdit){
+            int rowSelected = tblStudents.getSelectedRow();
+            if(rowSelected != -1){
+                int studID = Integer.parseInt(tblmdlstudents.getValueAt(rowSelected, 0).toString());
+                
+                students selectedStudent = null;
+                for (students s : schoolData.students) {
+                    if (s.getStudentID() == studID) {
+                        selectedStudent = s;
+                        break;
+                    }
+                }
+                if (selectedStudent != null) {
+                    fillOut fomenu = new fillOut(selectedStudent);
+                    fomenu.setVisible(true);
+                }
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select A student first", "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
  

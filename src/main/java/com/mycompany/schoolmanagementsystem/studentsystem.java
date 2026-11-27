@@ -99,6 +99,7 @@ public class studentsystem extends JFrame implements ActionListener {
         btnBack.addActionListener(this);
         btnAdd.addActionListener(this);
         btnEdit.addActionListener(this);
+        btnDelete.addActionListener(this);
     }
 
     @Override
@@ -130,6 +131,29 @@ public class studentsystem extends JFrame implements ActionListener {
                 }
             }else{
                 JOptionPane.showMessageDialog(this, "Please Select A student first", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+            
+        }else if(e.getSource() == btnDelete){
+            int rowSelected = tblStudents.getSelectedRow();
+            if(rowSelected != -1){
+                int studID = Integer.parseInt(tblmdlstudents.getValueAt(rowSelected, 0).toString());
+                
+                students selectedStudent = null;
+                for (students s : schoolData.students) {
+                    if (s.getStudentID() == studID) {
+                        selectedStudent = s;
+                        break;
+                    }
+                }
+                if (selectedStudent != null) {
+                     int choice = JOptionPane.showConfirmDialog(this, "Are you sure To delete this student?", "Confirmation", JOptionPane.YES_NO_OPTION);
+                    boolean confirm = (choice == JOptionPane.YES_NO_OPTION);
+                    if(confirm){
+                        schoolData.deleteStudentToDatabase(studID);
+                        JOptionPane.showMessageDialog(this, "Successfully deleted student " + studID , "INFO", JOptionPane.INFORMATION_MESSAGE);
+                        tableLoadStudents();
+                    }
+                }
             }
         }
     }

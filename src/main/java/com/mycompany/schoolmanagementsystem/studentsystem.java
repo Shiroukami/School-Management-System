@@ -154,6 +154,8 @@ public class studentsystem extends JFrame implements ActionListener {
                         tableLoadStudents();
                     }
                 }
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select A student first", "Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }

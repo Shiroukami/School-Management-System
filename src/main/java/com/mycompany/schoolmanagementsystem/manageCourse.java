@@ -8,7 +8,8 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
 public class manageCourse extends JFrame implements ActionListener{
-    private JButton addbtn,delbtn,upbtn,homebtn,enrollbtn,removebtn,enrollbtn1,removebtn1;
+    private String originalCourseID = null;
+    private JButton addbtn,delbtn,upbtn,savebtn,homebtn,enrollbtn,removebtn,enrollbtn1,removebtn1;
     private JLabel title,title1,title2,courseIDtitle,coursenametitle,courseselectedtitle,sectionstitle,enrolledstudentstitle;
     private DefaultTableModel coursetblmdl,sectiontblmdl,studenttblmdl;
     private static final String[] coursetblcon = {"Course ID", "Course Name"}; 
@@ -20,13 +21,29 @@ public class manageCourse extends JFrame implements ActionListener{
     private JPanel catalogPanel, enrollmentPanel;
     private JTextField courseIDtf,coursenametf;
     private JComboBox<String> coursecmb;
+    private boolean upispressed = false;
+    
     
     private void populateCourseCmb(){
-        schoolData.loadSections();
+        schoolData.loadCourses();
         coursecmb.removeAllItems();
         
-        for(courses ids: schoolData.courses){
-            coursecmb.addItem(ids.getCourseID() + " - " + ids.getCourseName());
+        for(courses c: schoolData.courses){
+            coursecmb.addItem(c.getCourseID() + " - " + c.getCourseName());
+        }
+        coursecmb.setSelectedIndex(-1);
+    }
+    
+    private void loadCourseTable(){
+        schoolData.loadCourses();
+        coursetblmdl.setRowCount(0);
+        
+        for(courses c: schoolData.courses){
+            Object[] row ={
+                c.getCourseID(),
+                c.getCourseName()
+            };
+            coursetblmdl.addRow(row);
         }
     }
     
@@ -79,8 +96,12 @@ public class manageCourse extends JFrame implements ActionListener{
         addbtn.setBounds(530, 200, 150, 50);
         upbtn = new JButton("Update");
         upbtn.setBounds(690, 200, 100, 50);
+        savebtn = new JButton("Save");
+        savebtn.setBounds(800, 200, 100, 50);
+        loadCourseTable();
         delbtn = new JButton("Delete");
-        delbtn.setBounds(800, 200, 100, 50);
+        delbtn.setBounds(910, 200, 100, 50);
+        
         
         catalogPanel = new JPanel();
         catalogPanel.setLayout(null);
@@ -93,6 +114,7 @@ public class manageCourse extends JFrame implements ActionListener{
         catalogPanel.add(coursenametf);
         catalogPanel.add(addbtn);
         catalogPanel.add(upbtn);
+        catalogPanel.add(savebtn);
         catalogPanel.add(delbtn);
         
         //enrollment
@@ -101,7 +123,6 @@ public class manageCourse extends JFrame implements ActionListener{
         coursecmb = new JComboBox<>();
         populateCourseCmb();
         coursecmb.setBounds(145, 10, 350, 25);
-        coursecmb.setSelectedIndex(-1);
         sectionstitle = new JLabel("Sections:");
         sectionstitle.setBounds(10, 50, 75, 25);
         
@@ -138,7 +159,6 @@ public class manageCourse extends JFrame implements ActionListener{
         removebtn1 = new JButton("Remove Section");
         removebtn1.setBounds(740, 425, 150, 50);
         
-        
         enrollmentPanel = new JPanel();
         enrollmentPanel.setLayout(null);
         enrollmentPanel.add(courseselectedtitle);
@@ -158,15 +178,112 @@ public class manageCourse extends JFrame implements ActionListener{
         add(tp);
         
       homebtn.addActionListener(this);
+      addbtn.addActionListener(this);
+      delbtn.addActionListener(this);
+      upbtn.addActionListener(this);
+      savebtn.addActionListener(this);
+      enrollbtn.addActionListener(this);
+      removebtn.addActionListener(this);
+      enrollbtn1.addActionListener(this);
+      removebtn1.addActionListener(this);
     }
         
 
     @Override
     public void actionPerformed(ActionEvent e) {
+        
         if(e.getSource() == homebtn){
             homeMenu sMS = new homeMenu();
             sMS.setVisible(true);
             this.dispose();
-        }
+        }else if(e.getSource()== addbtn){
+            String courseId = courseIDtf.getText();
+            String courseName = coursenametf.getText();
+            if(!courseId.isEmpty() && !courseName.isEmpty()){
+                String courseID = courseIDtf.getText();
+                courses typedcourse = null;
+                for(courses c : schoolData.courses ){
+                    if (c.getCourseID().equals(courseID)) {
+                        typedcourse = c;
+                        break;
+                    }   
+                }
+                if(typedcourse != null){
+                    JOptionPane.showMessageDialog(this, "Course ID Already Existed", "ERROR", JOptionPane.ERROR_MESSAGE);
+                }else{
+                schoolData.addCourseToDatabase(courseId, courseName);
+                JOptionPane.showMessageDialog(this, "Successfully Added " + courseName, "INFO", JOptionPane.INFORMATION_MESSAGE);
+                courseIDtf.setText("");
+                coursenametf.setText("");
+                loadCourseTable();
+                populateCourseCmb();   
+                }
+                
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Input All Required Deteils first", "ERROR", JOptionPane.ERROR_MESSAGE);
+            }
+        }else if(e.getSource()== upbtn){
+            
+            int rowselected = coursetbl.getSelectedRow();
+            if(rowselected != -1){
+                originalCourseID = coursetblmdl.getValueAt(rowselected, 0).toString();
+                courseIDtf.setText(originalCourseID);
+                coursenametf.setText((String) coursetbl.getValueAt(rowselected, 1));
+                upispressed = true;
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select A course first", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }else if(e.getSource() == savebtn){
+            int rowselected = coursetbl.getSelectedRow();
+            String newcourseID = courseIDtf.getText();
+            String newcourseName = coursenametf.getText();
+            if(rowselected != -1 && upispressed){
+                if(!newcourseID.isEmpty() && !newcourseName.isEmpty() && originalCourseID != null){
+                    String courseID = courseIDtf.getText();
+                    courses selectedcourse = null;
+                    for(courses c : schoolData.courses ){
+                        if (c.getCourseID().equals(originalCourseID)) {
+                            selectedcourse = c;
+                            break;
+                        }   
+                    }
+                    if(selectedcourse != null){
+                        schoolData.updateCourseToDatabase(originalCourseID, newcourseID, newcourseName);
+                        courseIDtf.setText("");
+                        coursenametf.setText("");
+                        originalCourseID = null;
+                        loadCourseTable();
+                        populateCourseCmb();
+                        upispressed = false;  
+                    }
+                    
+                }else{
+                    JOptionPane.showMessageDialog(this, "Please Input All Required Deteils first", "ERROR", JOptionPane.ERROR_MESSAGE);
+                }
+                  
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select A course and Press Update Button First", "Error", JOptionPane.ERROR_MESSAGE);    
+            }
+        }else if(e.getSource() == delbtn){
+            int rowselected = coursetbl.getSelectedRow();
+            if(rowselected != -1){
+                String courseID = (String) coursetblmdl.getValueAt(rowselected, 0);
+                courses selectedcourse = null;
+                for(courses c : schoolData.courses ){
+                    if (c.getCourseID().equals(courseID)) {
+                        selectedcourse = c;
+                        break;
+                    }   
+                }
+                if(selectedcourse != null){
+                    schoolData.deleteCourseToDatabase(courseID);
+                    JOptionPane.showMessageDialog(this, "Successfully Removed " + courseID, "INFO", JOptionPane.INFORMATION_MESSAGE);
+                    loadCourseTable();
+                    populateCourseCmb();
+                }
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select A course first", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        } 
     }
 }

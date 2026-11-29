@@ -9,11 +9,11 @@ import javax.swing.table.DefaultTableModel;
 
 public class manageCourse extends JFrame implements ActionListener{
     private String originalCourseID = null;
-    private JButton addbtn,delbtn,upbtn,savebtn,homebtn,enrollbtn,removebtn,enrollbtn1,removebtn1;
+    private JButton addbtn,delbtn,upbtn,savebtn,homebtn,viewbtn,enrollbtn,removebtn,enrollbtn1,removebtn1;
     private JLabel title,title1,title2,courseIDtitle,coursenametitle,courseselectedtitle,sectionstitle,enrolledstudentstitle;
     private DefaultTableModel coursetblmdl,sectiontblmdl,studenttblmdl;
     private static final String[] coursetblcon = {"Course ID", "Course Name"}; 
-    private static final String[] sectiontblcon = {"Section ID", "Enrolled"};
+    private static final String[] sectiontblcon = {"Section ID", "No. Enrolled"};
     private static final String[] studenttblcon = {"Student ID", "Name", "Status"};
     private JTable coursetbl,sectiontbl,studenttbl;
     private JScrollPane coursesp,sectionsp,studentsp;
@@ -47,6 +47,52 @@ public class manageCourse extends JFrame implements ActionListener{
         }
     }
     
+    private void loadSectionTable(){
+        schoolData.loadSections();
+        schoolData.loadStudents();
+        sectiontblmdl.setRowCount(0);
+        for(sections sec : schoolData.sections){
+            String sectionID = sec.getSectionID();
+            int enrolledCount = 0;
+            for(students stud : schoolData.students){
+                if(sectionID.equals(stud.getSectionID())){
+                    enrolledCount++;
+                }
+            }
+            Object[] row = {
+              sec.getSectionID(),
+              enrolledCount  
+            };
+            sectiontblmdl.addRow(row);
+        }
+    }
+    
+    private void loadStudentTable(String sectionID,String courseID){
+        schoolData.loadStudents();
+        schoolData.loadCourses();
+        schoolData.loadGrades();
+        studenttblmdl.setRowCount(0);
+        
+        for(students stud : schoolData.students){
+            int studentID = 0;
+            String status = "NOT ENROLLED";
+            if(sectionID.equals(stud.getSectionID())){
+                studentID = stud.getStudentID();
+                String student = stud.getstudentLastName() + ", " + stud.getstudentFirstName() + " " + stud.getstudentMiddleName();
+               for(grades g : schoolData.grades){
+                   if(stud.getStudentID() == g.getStudentID() && courseID.equals(g.getCourseID())){
+                       status = "ENROLLED";
+                   }
+               }
+                Object [] row = {
+                studentID,
+                student,
+                status
+                };
+                studenttblmdl.addRow(row);
+            }
+        }
+    }
     manageCourse(){
         setTitle("School Management System");
         setSize(1080, 720);// 720p
@@ -98,10 +144,9 @@ public class manageCourse extends JFrame implements ActionListener{
         upbtn.setBounds(690, 200, 100, 50);
         savebtn = new JButton("Save");
         savebtn.setBounds(800, 200, 100, 50);
-        loadCourseTable();
         delbtn = new JButton("Delete");
         delbtn.setBounds(910, 200, 100, 50);
-        
+        loadCourseTable();
         
         catalogPanel = new JPanel();
         catalogPanel.setLayout(null);
@@ -150,14 +195,16 @@ public class manageCourse extends JFrame implements ActionListener{
         studentsp = new JScrollPane(studenttbl);
         studentsp.setBounds(525, 85, 500, 300);
         
+        viewbtn = new JButton("View Students");
+        viewbtn.setBounds(40, 425, 150, 50);
         enrollbtn = new JButton("Enroll Student");
-        enrollbtn.setBounds(140, 425, 150, 50);
+        enrollbtn.setBounds(240, 425, 150, 50);
         removebtn = new JButton("Remove Student");
-        removebtn.setBounds(340, 425, 150, 50);
+        removebtn.setBounds(440, 425, 150, 50);
         enrollbtn1 = new JButton("Enroll Section");
-        enrollbtn1.setBounds(540, 425, 150, 50);
+        enrollbtn1.setBounds(640, 425, 150, 50);
         removebtn1 = new JButton("Remove Section");
-        removebtn1.setBounds(740, 425, 150, 50);
+        removebtn1.setBounds(840, 425, 150, 50);
         
         enrollmentPanel = new JPanel();
         enrollmentPanel.setLayout(null);
@@ -171,10 +218,12 @@ public class manageCourse extends JFrame implements ActionListener{
         enrollmentPanel.add(removebtn);
         enrollmentPanel.add(enrollbtn1);
         enrollmentPanel.add(removebtn1);
+        enrollmentPanel.add(viewbtn);
         tp = new JTabbedPane();
         tp.setBounds(10, 100, 1045, 550);
         tp.addTab("Catalog", catalogPanel);
         tp.addTab("Enrollment", enrollmentPanel);
+        loadSectionTable();
         add(tp);
         
       homebtn.addActionListener(this);
@@ -186,6 +235,7 @@ public class manageCourse extends JFrame implements ActionListener{
       removebtn.addActionListener(this);
       enrollbtn1.addActionListener(this);
       removebtn1.addActionListener(this);
+      viewbtn.addActionListener(this);
     }
         
 
@@ -283,6 +333,41 @@ public class manageCourse extends JFrame implements ActionListener{
                 }
             }else{
                 JOptionPane.showMessageDialog(this, "Please Select A course first", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+ 
+        }else if (e.getSource() == viewbtn){
+            int rowselected = sectiontbl.getSelectedRow();
+            
+            if(rowselected != -1 && coursecmb.getSelectedItem() != null){
+                String sectionID = (String) sectiontblmdl.getValueAt(rowselected, 0);
+
+                String label = coursecmb.getSelectedItem().toString().trim();
+                String[] parts = label.split("\\s*-\\s*", 2);
+                String courseID = parts[0].trim();
+                loadStudentTable(sectionID, courseID);
+            }else{
+                JOptionPane.showMessageDialog(this, "Please select a section and a course first.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+            
+        }else if(e.getSource() == enrollbtn){
+            int studentrowselected = studenttbl.getSelectedRow();
+            
+            if(studentrowselected != -1){
+                String status = (String) studenttbl.getValueAt(studentrowselected, 2);
+                int studentID = (int) studenttbl.getValueAt(studentrowselected, 0);
+                String label = coursecmb.getSelectedItem().toString().trim();
+                String[] parts = label.split("\\s*-\\s*", 2);
+                String courseID = parts[0].trim();
+                String sectionID = (String) sectiontblmdl.getValueAt(studentrowselected, 0);
+                if(!status.equals("ENROLLED")){
+                    schoolData.addGradesToDatabase(studentID, courseID);
+                    loadStudentTable(sectionID, courseID);
+                    JOptionPane.showMessageDialog(this, "Successfully Enrolled studen "  + studentID + " to " + courseID , "INFO", JOptionPane.INFORMATION_MESSAGE);
+                }else{
+                    JOptionPane.showMessageDialog(this, "The student is already enrolled", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select a Student", "Error", JOptionPane.ERROR_MESSAGE); 
             }
         } 
     }

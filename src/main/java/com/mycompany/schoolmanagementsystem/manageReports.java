@@ -71,6 +71,8 @@ public class manageReports extends JFrame implements ActionListener{
         printbtn.setBounds(870, 610, 170, 40);
         printbtn.setFont(new Font("Arial", Font.BOLD, 12));
         add(printbtn);
+        
+        homebtn.addActionListener(this);
     }
 
     @Override

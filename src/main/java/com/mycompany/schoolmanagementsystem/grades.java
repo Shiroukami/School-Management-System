@@ -1,22 +1,18 @@
 
 package com.mycompany.schoolmanagementsystem;
 public class grades {
-    private int gradeID;
-    private String studentID;
+    private int studentID;
     private String courseID;
     private double gradeValue;
     
-    public grades(int gradeID, String studentID, String courseID, double gradeValue){
-        this.gradeID = gradeID;
+    public grades( int studentID, String courseID, double gradeValue){
+        
         this.studentID = studentID;
         this.courseID = courseID;
         this.gradeValue = gradeValue;
     }
-    //Getters
-    public int getGradeID(){
-        return gradeID;
-    }
-    public String getStudentID(){
+    //Getters  
+    public int getStudentID(){
         return studentID;
     }
     public String getCourseID(){
@@ -26,10 +22,7 @@ public class grades {
         return gradeValue;
     }
     //Setters
-    public void setGradeID(int gradeID){
-        this.gradeID = gradeID;
-    }
-    public void setStudentID(String studentID){
+    public void setStudentID(int studentID){
         this.studentID = studentID;
     }
     public void setCourseID(String courseID){

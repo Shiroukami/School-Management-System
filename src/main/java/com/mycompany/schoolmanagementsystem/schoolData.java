@@ -215,8 +215,8 @@ public class schoolData {
                 Statement stmt = kon.createStatement();
                 ResultSet rs = stmt.executeQuery(sql)){
             while(rs.next()){
-                grades.add(new grades(rs.getInt("grade_id"), rs.getString("student_id"), rs.getString("course_id"), 
-                        rs.getDouble("grade_value")));
+                grades.add(new grades(rs.getInt("student_id"), rs.getString("course_id"), 
+                        rs.getDouble("score")));
             }
             
         }catch(SQLException e){
@@ -225,45 +225,50 @@ public class schoolData {
         
     }
     
-    public static void addGradesToDatabase(int gradeID, String studentID, String courseID, double gradeValue){
-        String sql = "INSERT INTO grades (student_id, course_id, grade_value) VALUES (?,?,?)";
-        try(Connection kon = dbConnection.getConnections();
-                PreparedStatement pstmt = kon.prepareStatement(sql)){
-            pstmt.setString(2, studentID);
-            pstmt.setString(3, courseID);
-            pstmt.setDouble(3, gradeValue);
+    public static void addGradesToDatabase(int studentID, String courseID, double score) {
+        String sql = "INSERT INTO grades (student_id, course_id, score) VALUES (?, ?, ?)";
+        try (Connection kon = dbConnection.getConnections();
+            PreparedStatement pstmt = kon.prepareStatement(sql)) {
+            pstmt.setInt(1, studentID);
+            pstmt.setString(2, courseID);
+            pstmt.setDouble(3, score);
             pstmt.executeUpdate();
             System.out.println("Grade added Successfully");
             loadGrades();
-            
-        }catch(SQLException e){
+        } catch (SQLException e) {
             e.printStackTrace();
         }
     }
+    //overload addgrades
+    public static void addGradesToDatabase(int studentID, String courseID) {
+        addGradesToDatabase(studentID, courseID, -1.0);
+    }
     
-    public static void updateGradesToDatabase(int gradeID, double newGradeValue){
-        String sql = "UPDATE grades SET grade_value =?  WHERE grade_id = ?" ;
+    public static void updateGradesToDatabase(int studentID, String courseID, double newGradeValue) {
+        String sql = "UPDATE grades SET grade_value = ? WHERE student_id = ? AND course_id = ?";
         try (Connection kon = dbConnection.getConnections();
-                PreparedStatement pstmt = kon.prepareStatement(sql)) {
+             PreparedStatement pstmt = kon.prepareStatement(sql)) {
             pstmt.setDouble(1, newGradeValue);
-            pstmt.setInt(2, gradeID);
+            pstmt.setInt(2, studentID);
+            pstmt.setString(3, courseID);
             pstmt.executeUpdate();
             System.out.println("Grade successfully updated!");
             loadGrades();
-        }catch(SQLException e){
-        e.printStackTrace();
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
     }
-    
-    public static void deleteGradeToDatabase(int gradeId){
-        String sql = "DELETE FROM grades WHERE grade_id = ?";
+
+    public static void deleteGradeToDatabase(int studentID, String courseID) {
+        String sql = "DELETE FROM grades WHERE student_id = ? AND course_id = ?";
         try (Connection kon = dbConnection.getConnections();
-         PreparedStatement pstmt = kon.prepareStatement(sql)){
-            pstmt.setInt(1, gradeId);
+             PreparedStatement pstmt = kon.prepareStatement(sql)) {
+            pstmt.setInt(1, studentID);
+            pstmt.setString(2, courseID);
             pstmt.executeUpdate();
             System.out.println("Grade deleted successfully!");
             loadGrades();
-        }catch(SQLException e){
+        } catch (SQLException e) {
             System.out.println("Failed to delete grade.");
             e.printStackTrace();
         }

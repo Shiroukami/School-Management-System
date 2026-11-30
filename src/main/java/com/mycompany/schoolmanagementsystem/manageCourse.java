@@ -343,8 +343,8 @@ public class manageCourse extends JFrame implements ActionListener{
                 String sectionID = (String) sectiontblmdl.getValueAt(rowselected, 0);
 
                 String label = coursecmb.getSelectedItem().toString().trim();
-                String[] parts = label.split("\\s*-\\s*", 2);
-                String courseID = parts[0].trim();
+                int lastSep = label.lastIndexOf(" - ");
+                String courseID = (lastSep != -1) ? label.substring(0, lastSep).trim() : label;
                 loadStudentTable(sectionID, courseID);
             }else{
                 JOptionPane.showMessageDialog(this, "Please select a section and a course first.", "Error", JOptionPane.ERROR_MESSAGE);
@@ -357,8 +357,8 @@ public class manageCourse extends JFrame implements ActionListener{
                 String status = (String) studenttbl.getValueAt(studentrowselected, 2);
                 int studentID = (int) studenttbl.getValueAt(studentrowselected, 0);
                 String label = coursecmb.getSelectedItem().toString().trim();
-                String[] parts = label.split("\\s*-\\s*", 2);
-                String courseID = parts[0].trim();
+                int lastSep = label.lastIndexOf(" - ");
+                String courseID = (lastSep != -1) ? label.substring(0, lastSep).trim() : label;
                 String sectionID = (String) sectiontblmdl.getValueAt(sectionrowselected, 0);
                 if(!status.equals("ENROLLED")){
                     schoolData.addGradesToDatabase(studentID, courseID);
@@ -378,8 +378,8 @@ public class manageCourse extends JFrame implements ActionListener{
                 String status = (String) studenttbl.getValueAt(studentrowselected, 2);
                 int studentID = (int) studenttbl.getValueAt(studentrowselected, 0);
                 String label = coursecmb.getSelectedItem().toString().trim();
-                String[] parts = label.split("\\s*-\\s*", 2);
-                String courseID = parts[0].trim();
+                int lastSep = label.lastIndexOf(" - ");
+                String courseID = (lastSep != -1) ? label.substring(0, lastSep).trim() : label;
                 String sectionID = (String) sectiontblmdl.getValueAt(sectionrowselected, 0);
                 if(status.equals("ENROLLED")){
                     schoolData.deleteGradeToDatabase(studentID, courseID);
@@ -399,8 +399,8 @@ public class manageCourse extends JFrame implements ActionListener{
             if(sectionrowselected != -1 && coursecmb.getSelectedIndex() != -1){
                 int studentID = 0;
                 String label = coursecmb.getSelectedItem().toString().trim();
-                String[] parts = label.split("\\s*-\\s*", 2);
-                String courseID = parts[0].trim();
+                int lastSep = label.lastIndexOf(" - ");
+                String courseID = (lastSep != -1) ? label.substring(0, lastSep).trim() : label;
                 String sectionID = (String) sectiontblmdl.getValueAt(sectionrowselected, 0);
                 for(students s: schoolData.students){
                     if(s.getSectionID().equals(sectionID)){
@@ -421,8 +421,8 @@ public class manageCourse extends JFrame implements ActionListener{
             if(sectionrowselected != -1 && coursecmb.getSelectedIndex() != -1){
                 int studentID = 0;
                 String label = coursecmb.getSelectedItem().toString().trim();
-                String[] parts = label.split("\\s*-\\s*", 2);
-                String courseID = parts[0].trim();
+                int lastSep = label.lastIndexOf(" - ");
+                String courseID = (lastSep != -1) ? label.substring(0, lastSep).trim() : label;
                 String sectionID = (String) sectiontblmdl.getValueAt(sectionrowselected, 0);
                 for(students s: schoolData.students){
                     if(s.getSectionID().equals(sectionID)){

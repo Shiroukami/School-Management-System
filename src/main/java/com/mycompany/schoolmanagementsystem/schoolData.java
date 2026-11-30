@@ -226,7 +226,7 @@ public class schoolData {
     }
     
     public static void addGradesToDatabase(int studentID, String courseID, double score) {
-        String sql = "INSERT INTO grades (student_id, course_id, score) VALUES (?, ?, ?)";
+        String sql = "INSERT IGNORE INTO grades (student_id, course_id, score) VALUES (?, ?, ?)";
         try (Connection kon = dbConnection.getConnections();
             PreparedStatement pstmt = kon.prepareStatement(sql)) {
             pstmt.setInt(1, studentID);

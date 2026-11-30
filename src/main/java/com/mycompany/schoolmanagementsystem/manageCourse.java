@@ -246,6 +246,7 @@ public class manageCourse extends JFrame implements ActionListener{
             homeMenu sMS = new homeMenu();
             sMS.setVisible(true);
             this.dispose();
+            
         }else if(e.getSource()== addbtn){
             String courseId = courseIDtf.getText();
             String courseName = coursenametf.getText();
@@ -351,24 +352,89 @@ public class manageCourse extends JFrame implements ActionListener{
             
         }else if(e.getSource() == enrollbtn){
             int studentrowselected = studenttbl.getSelectedRow();
-            
+            int sectionrowselected = sectiontbl.getSelectedRow();
             if(studentrowselected != -1){
                 String status = (String) studenttbl.getValueAt(studentrowselected, 2);
                 int studentID = (int) studenttbl.getValueAt(studentrowselected, 0);
                 String label = coursecmb.getSelectedItem().toString().trim();
                 String[] parts = label.split("\\s*-\\s*", 2);
                 String courseID = parts[0].trim();
-                String sectionID = (String) sectiontblmdl.getValueAt(studentrowselected, 0);
+                String sectionID = (String) sectiontblmdl.getValueAt(sectionrowselected, 0);
                 if(!status.equals("ENROLLED")){
                     schoolData.addGradesToDatabase(studentID, courseID);
                     loadStudentTable(sectionID, courseID);
-                    JOptionPane.showMessageDialog(this, "Successfully Enrolled studen "  + studentID + " to " + courseID , "INFO", JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Successfully Enrolled student "  + studentID + " to " + courseID , "INFO", JOptionPane.INFORMATION_MESSAGE);
                 }else{
                     JOptionPane.showMessageDialog(this, "The student is already enrolled", "Error", JOptionPane.ERROR_MESSAGE);
                 }
             }else{
                 JOptionPane.showMessageDialog(this, "Please Select a Student", "Error", JOptionPane.ERROR_MESSAGE); 
             }
-        } 
+            
+        }else if(e.getSource() == removebtn){
+            int studentrowselected = studenttbl.getSelectedRow();
+            int sectionrowselected = sectiontbl.getSelectedRow();
+            if(studentrowselected != -1){
+                String status = (String) studenttbl.getValueAt(studentrowselected, 2);
+                int studentID = (int) studenttbl.getValueAt(studentrowselected, 0);
+                String label = coursecmb.getSelectedItem().toString().trim();
+                String[] parts = label.split("\\s*-\\s*", 2);
+                String courseID = parts[0].trim();
+                String sectionID = (String) sectiontblmdl.getValueAt(sectionrowselected, 0);
+                if(status.equals("ENROLLED")){
+                    schoolData.deleteGradeToDatabase(studentID, courseID);
+                    loadStudentTable(sectionID, courseID);
+                    JOptionPane.showMessageDialog(this, "Successfully Removed student "  + studentID + " to " + courseID , "INFO", JOptionPane.INFORMATION_MESSAGE);
+                }else{
+                    JOptionPane.showMessageDialog(this, "The student is not currently enrolled in the selected course", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select a Student", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+            
+        }else if(e.getSource() == enrollbtn1){
+            schoolData.loadStudents();
+            int sectionrowselected = sectiontbl.getSelectedRow();
+            
+            if(sectionrowselected != -1 && coursecmb.getSelectedIndex() != -1){
+                int studentID = 0;
+                String label = coursecmb.getSelectedItem().toString().trim();
+                String[] parts = label.split("\\s*-\\s*", 2);
+                String courseID = parts[0].trim();
+                String sectionID = (String) sectiontblmdl.getValueAt(sectionrowselected, 0);
+                for(students s: schoolData.students){
+                    if(s.getSectionID().equals(sectionID)){
+                        studentID = s.getStudentID();
+                        schoolData.addGradesToDatabase(studentID, courseID);
+                    }
+                }
+                loadStudentTable(sectionID, courseID);
+                JOptionPane.showMessageDialog(this, "Successfully Enrolled all student of "  + sectionID + " to " + courseID , "INFO", JOptionPane.INFORMATION_MESSAGE);
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select a Section and a Course First", "Error", JOptionPane.ERROR_MESSAGE);  
+            }
+                   
+        }else if(e.getSource() == removebtn1){
+            schoolData.loadStudents();
+            int sectionrowselected = sectiontbl.getSelectedRow();
+            
+            if(sectionrowselected != -1 && coursecmb.getSelectedIndex() != -1){
+                int studentID = 0;
+                String label = coursecmb.getSelectedItem().toString().trim();
+                String[] parts = label.split("\\s*-\\s*", 2);
+                String courseID = parts[0].trim();
+                String sectionID = (String) sectiontblmdl.getValueAt(sectionrowselected, 0);
+                for(students s: schoolData.students){
+                    if(s.getSectionID().equals(sectionID)){
+                        studentID = s.getStudentID();
+                        schoolData.deleteGradeToDatabase(studentID, courseID);
+                    }
+                }
+                loadStudentTable(sectionID, courseID);
+                JOptionPane.showMessageDialog(this, "Successfully Removed all student of "  + sectionID + " to " + courseID , "INFO", JOptionPane.INFORMATION_MESSAGE);
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select a Section and a Course First", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
     }
 }

@@ -244,8 +244,8 @@ public class schoolData {
         addGradesToDatabase(studentID, courseID, -1.0);
     }
     
-    public static void updateGradesToDatabase(int studentID, String courseID, double newGradeValue) {
-        String sql = "UPDATE grades SET grade_value = ? WHERE student_id = ? AND course_id = ?";
+    public static void updateGradesToDatabase(double newGradeValue,int studentID, String courseID) {
+        String sql = "UPDATE grades SET score = ? WHERE student_id = ? AND course_id = ?";
         try (Connection kon = dbConnection.getConnections();
              PreparedStatement pstmt = kon.prepareStatement(sql)) {
             pstmt.setDouble(1, newGradeValue);

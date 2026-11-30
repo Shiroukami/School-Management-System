@@ -4,7 +4,9 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import javax.swing.*;
+import javax.swing.event.TableModelEvent;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableCellEditor;
 
 public class manageGrades extends JFrame implements ActionListener {
     private JButton homebtn,searchbtn,clearbtn,editbtn,printbtn,viewbtn,viewbtn1;
@@ -48,13 +50,15 @@ public class manageGrades extends JFrame implements ActionListener {
     }
     
     private void loadGradesTable(int studentID){
+        boolean hasCourse = false;
         schoolData.loadGrades();
         gradestblmodel.setRowCount(0);
         for(grades g : schoolData.grades){
             String courseID = null;
             double score = 0.0;
-            String tempscore = " ";
+            String tempscore = "";
             if(studentID == g.getStudentID()){
+                hasCourse = true;
                 courseID = g.getCourseID();
                 score = g.getGradeValue();
                 if(score > 0){
@@ -71,6 +75,38 @@ public class manageGrades extends JFrame implements ActionListener {
                    gradestblmodel.addRow(row);
                 }
             }
+        }
+        if(!hasCourse){
+            JOptionPane.showMessageDialog(this, "This Student Isn't enrolled to any course yet", "No Courses", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+    
+    private double parseGradeValue(Object rawValue) {
+        if (rawValue == null) {
+        return -1.0;
+        }
+        String text = rawValue.toString().trim();
+        if (text.isEmpty()) {
+            return -1.0;
+        }
+        if (text.equals(" ")){
+            return -1.0;
+        }
+        return Double.parseDouble(text);
+    }   
+    private boolean isNumeric(Object obj) {
+        if (obj == null) {
+            return false;
+        }
+        String text = String.valueOf(obj).trim();
+        if (text.isEmpty()) {
+            return false; 
+        }
+        try {
+            double val = Double.parseDouble(text);
+            return Double.isFinite(val);
+        } catch (NumberFormatException ex) {
+            return false;
         }
     }
     manageGrades(){
@@ -140,9 +176,19 @@ public class manageGrades extends JFrame implements ActionListener {
         gradestitle.setBounds(600, 200, 125, 50);
         add(gradestitle);
         
-        gradestblmodel= new DefaultTableModel(gradestblcol,0);
+        gradestblmodel= new DefaultTableModel(gradestblcol,0){
+        @Override
+        public boolean isCellEditable(int row, int column){
+                return column ==1;
+            }
+        };
         gradestbl = new JTable(gradestblmodel);
         gradestbl.setFillsViewportHeight(true);
+        gradestblmodel.addTableModelListener(e ->{
+        if(e.getType() == TableModelEvent.UPDATE && e.getColumn() == 1){
+            
+        }
+    });
         gradesp = new JScrollPane(gradestbl);
         gradesp.setBounds(600, 250, 450, 300);
         add(gradesp);
@@ -169,6 +215,8 @@ public class manageGrades extends JFrame implements ActionListener {
         printbtn.addActionListener(this);
         viewbtn1.addActionListener(this);
         viewbtn.addActionListener(this);
+        
+    
     } 
 
     @Override
@@ -193,8 +241,65 @@ public class manageGrades extends JFrame implements ActionListener {
                 int studentID = (int) studentstblmdl.getValueAt(selectedstudent, 0);
                 loadGradesTable(studentID);
             }else{
-                JOptionPane.showMessageDialog(this, "Please select a Student firs", "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Please select a Student first", "Error", JOptionPane.ERROR_MESSAGE);
             }
+            
+        }else if(e.getSource() == editbtn){
+            if (gradestbl.isEditing()) {
+                TableCellEditor editor = gradestbl.getCellEditor();
+                if (editor != null && !editor.stopCellEditing()) {
+                    editor.cancelCellEditing();
+                }
+            }
+            int selectedstudent = studenttbl.getSelectedRow();
+            if(selectedstudent != -1 && gradestbl.getRowCount() > 0){
+                int studentID = (int) studentstblmdl.getValueAt(selectedstudent, 0);   
+                
+                int rowCount = gradestblmodel.getRowCount();
+                String[] courseIDs = new String[rowCount];
+                double[] gradesToSave = new double[rowCount];
+                try{
+                    for(int row = 0; row < rowCount;row++){
+                        courseIDs[row] = (String) gradestblmodel.getValueAt(row, 0);
+                        Object rawGrade = gradestblmodel.getValueAt(row, 1);
+                        String text =  (rawGrade == null) ? "": String.valueOf(rawGrade).trim();
+                        if(text.isEmpty()){
+                            gradesToSave[row] = -1.0; 
+                        }else if(isNumeric(text)){
+                            gradesToSave[row] = Double.parseDouble(text);
+                        }else{
+                            throw new NumberFormatException("Invalid grade value: " + text);
+                        }
+                    }
+                    for(int row = 0; row < rowCount; row++) {
+                        schoolData.updateGradesToDatabase(gradesToSave[row], studentID, courseIDs[row]);  
+                    }
+                    loadGradesTable(studentID);
+                    JOptionPane.showMessageDialog(this, "Grades Saved Successfully", "INFO", JOptionPane.INFORMATION_MESSAGE);
+                }catch(NumberFormatException ex){
+                    JOptionPane.showMessageDialog(this, "Please Enter a Numerical Value", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select a student to edit and View their Grades First", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+
+        }else if(e.getSource() == clearbtn){
+            if (gradestbl.isEditing() && gradestbl.getCellEditor() != null) {
+                gradestbl.getCellEditor().cancelCellEditing();
+            }
+            if(studenttbl.getSelectedRow() != -1 && gradestbl.getRowCount() > 0){
+               int studentID = (int) studenttbl.getValueAt(studenttbl.getSelectedRow(), 0);
+               int rowCount = gradestblmodel.getRowCount();
+                String[] courseIDs = new String[rowCount]; 
+                for(int row = 0; row < rowCount;row++){
+                    courseIDs[row] = (String) gradestblmodel.getValueAt(row, 0);
+                    schoolData.updateGradesToDatabase(-1.0, studentID, courseIDs[row]);
+                }
+                loadGradesTable(studentID);
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select a student to edit and View their Grades First", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        
         }
         
     }

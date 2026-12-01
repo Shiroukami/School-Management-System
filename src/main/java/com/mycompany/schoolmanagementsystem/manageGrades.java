@@ -266,7 +266,13 @@ public class manageGrades extends JFrame implements ActionListener {
                         if(text.isEmpty()){
                             gradesToSave[row] = -1.0; 
                         }else if(isNumeric(text)){
-                            gradesToSave[row] = Double.parseDouble(text);
+                            double scoreparsed = Double.parseDouble(text);
+                            if(scoreparsed > 100){
+                                JOptionPane.showMessageDialog(this, "Grade cannot be higher than 100", "Error", JOptionPane.WARNING_MESSAGE);
+                                return;
+                            }
+                            gradesToSave[row] = scoreparsed;
+                            
                         }else{
                             throw new NumberFormatException("Invalid grade value: " + text);
                         }

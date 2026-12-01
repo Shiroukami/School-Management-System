@@ -3,6 +3,8 @@ package com.mycompany.schoolmanagementsystem;
 
 import java.sql.*;
 import java.util.*;
+import java.util.ArrayList;
+
 
 public class schoolData {
     public static ArrayList<students> students =  new ArrayList<>();
@@ -272,5 +274,65 @@ public class schoolData {
             System.out.println("Failed to delete grade.");
             e.printStackTrace();
         }
+    }
+    
+    //Sorter
+    public static <T> void bubbleSort(java.util.List<T> list, java.util.Comparator<T> comparator, boolean ascending){
+        if(list == null || list.size() <= 1 || comparator == null){
+            return;
+        }
+        for(int i = 0; i <list.size()-1; i++){
+            for(int j = 0; j<list.size() -1 - i; j++){
+                T current = list.get(j);
+                T next = list.get(j + 1);
+                
+                int cmp = comparator.compare(current,next);
+                boolean shouldSwap = ascending ? (cmp > 0) : (cmp <0);
+                
+                if(shouldSwap){
+                    list.set(j, next);
+                    list.set(j + 1, current);
+                }
+            }
+        }
+    }
+    
+    //Binary Search
+    public static <T> int binarySearch(java.util.List<T> sortedList, T target, java.util.Comparator<T> comparator){
+        if(sortedList == null || sortedList.isEmpty() || target == null || comparator == null){
+            return -1;
+        }
+        int low = 0;
+        int high = sortedList.size() -1;
+        while(low <= high){
+            int mid = low + (high - low)/2;
+            T midVal = sortedList.get(mid);
+            int cmp = comparator.compare(midVal,target);
+            if(cmp ==0){
+                return mid;
+            }else if(cmp < 0){
+                low = mid + 1;
+            }else{
+                high = mid - 1;
+            }
+        }
+        return -1;
+    }
+    
+    public static students searchStudentsById(int targetId) {
+        return searchStudentsById(students, targetId);
+    }
+    
+    public static students searchStudentsById(List<students> source, int targetId) {
+        if (source == null || source.isEmpty()) {
+            return null;
+        }
+        Comparator<students> byIdAsc = (a, b) -> Integer.compare(a.getStudentID(), b.getStudentID());
+        List<students> sortedById = new ArrayList<>(source);
+        bubbleSort(sortedById, byIdAsc, true);
+        students target = new students(targetId, "", "", "", "");
+        target.setStudentID(targetId);
+        int foundIndex = binarySearch(sortedById, target, byIdAsc);
+        return foundIndex >= 0 ? sortedById.get(foundIndex) : null;
     }
 }

@@ -3,24 +3,37 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import java.util.*;
 
 public class studentsystem extends JFrame implements ActionListener {
 
  
-    private JButton btnSearch, btnAdd, btnEdit, btnDelete, btnBack;
-    private JLabel lblTitle, lblSearch;
+    private JButton btnSearch, btnAdd, btnEdit, btnDelete, btnBack, btnClear;
+    private JLabel lblTitle, lblSearch, lblSortOrder;
     private JTextField txtSearch;
     private DefaultTableModel tblmdlstudents;
     private static final String[] tblcolstudents = {"Student ID", "Last Name","First Name","Middle Name", "Section"};
     private JTable tblStudents;
     private JScrollPane scrollPane;
     public static studentsystem instance;
-
-    public void tableLoadStudents(){
-        schoolData.loadStudents();
+    private JComboBox<String> cmbSort;
+    private JButton btnSort;
+    private boolean sortAscending = true;
+    private int lastSortedColumn = -1;
+    
+    private void updateSortOrderLabel() {
+        if (lblSortOrder != null) {
+            lblSortOrder.setText(sortAscending ? "Order: ASC" : "Order: DESC");
+        }
+    }
+    
+    private String safeText(String val) {
+        return val == null ? "" : val.trim();
+    }
+    
+    private void renderStudentRows(List<students> list) {
         tblmdlstudents.setRowCount(0);
-        
-        for(students s: schoolData.students){
+        for (students s : list) {
             Object[] row = {
                 s.getStudentID(),
                 s.getstudentLastName(),
@@ -31,6 +44,64 @@ public class studentsystem extends JFrame implements ActionListener {
             tblmdlstudents.addRow(row);
         }
     }
+    
+    private Comparator<students> getStudentComparator(int colIndex) {
+        return (a, b) -> {
+            switch (colIndex) {
+                case 0:
+                    return Integer.compare(a.getStudentID(), b.getStudentID());
+                case 1:
+                    return safeText(a.getstudentLastName()).compareToIgnoreCase(safeText(b.getstudentLastName()));
+                case 2:
+                    return safeText(a.getstudentFirstName()).compareToIgnoreCase(safeText(b.getstudentFirstName()));
+                case 3:
+                    return safeText(a.getstudentMiddleName()).compareToIgnoreCase(safeText(b.getstudentMiddleName()));
+                case 4:
+                    return safeText(a.getSectionID()).compareToIgnoreCase(safeText(b.getSectionID()));
+                default:
+                    return 0;
+            }
+        };
+    }
+        
+    public void tableLoadStudents(){
+        schoolData.loadStudents();
+        if(schoolData.students == null){
+            renderStudentRows(Collections.emptyList());
+            return;
+        }
+        lastSortedColumn =0;
+        sortAscending = true;
+        updateSortOrderLabel();
+        if(cmbSort != null && cmbSort.getItemCount() > 0){
+        cmbSort.setSelectedIndex(0);
+        }
+        List<students> defaultSorted = new ArrayList<>(schoolData.students);
+        schoolData.bubbleSort(defaultSorted, getStudentComparator(0), true);
+        renderStudentRows(defaultSorted);
+    }
+    
+    private void sortStudents() {
+        if (cmbSort == null || schoolData.students == null || schoolData.students.isEmpty()) {
+            return;
+        }
+        int colIndex = cmbSort.getSelectedIndex();
+        if (colIndex < 0) {
+            return;
+        }
+        if (colIndex == lastSortedColumn) {
+            sortAscending = !sortAscending;
+        } else {
+            sortAscending = true;
+            lastSortedColumn = colIndex;
+        }
+        updateSortOrderLabel();
+        List<students> sortedList = new ArrayList<>(schoolData.students);
+        Comparator<students> comparator = getStudentComparator(colIndex);
+        schoolData.bubbleSort(sortedList, comparator, sortAscending);
+        renderStudentRows(sortedList);
+    }
+    
     studentsystem(){
         
         setTitle("School Management System");
@@ -52,21 +123,37 @@ public class studentsystem extends JFrame implements ActionListener {
         add(lblTitle);
 
         // Search Label
-        lblSearch = new JLabel("Search:");
-        lblSearch.setFont(new java.awt.Font("Arial", 1, 18));
-        lblSearch.setBounds(300, 100, 75, 30);
+        lblSearch = new JLabel("Search StudentID:");
+        lblSearch.setFont(new java.awt.Font("Arial", 1, 13));
+        lblSearch.setBounds(125, 100, 150, 30);
         add(lblSearch);
 
         // Search TextField
         txtSearch = new JTextField();
-        txtSearch.setBounds(375, 100, 325, 30);
+        txtSearch.setBounds(235, 100, 300, 30);
         add(txtSearch);
         
         // Search Button
         btnSearch = new JButton("Search");
-        btnSearch.setBounds(725, 100, 75, 30);
+        btnSearch.setBounds(535, 100, 75, 30);
         add(btnSearch);
-
+        
+        btnClear = new JButton("Clear");
+        btnClear.setBounds(615, 100, 75, 30);
+        add(btnClear);
+    
+        
+        cmbSort = new JComboBox<>(tblcolstudents);
+        cmbSort.setBounds(700, 100, 110, 30);
+        add(cmbSort);
+        
+        btnSort = new JButton("Sort");
+        btnSort.setBounds(820, 100, 75, 30);
+        add(btnSort);
+        lblSortOrder = new JLabel("Order: ASC");
+        lblSortOrder.setBounds(900, 100, 110, 30);
+        add(lblSortOrder);
+        
         // Table
         tblmdlstudents = new DefaultTableModel(tblcolstudents, 0){
         @Override
@@ -100,6 +187,9 @@ public class studentsystem extends JFrame implements ActionListener {
         btnAdd.addActionListener(this);
         btnEdit.addActionListener(this);
         btnDelete.addActionListener(this);
+        btnSearch.addActionListener(this);
+        btnSort.addActionListener(this);
+        btnClear.addActionListener(this);
     }
 
     @Override
@@ -146,9 +236,9 @@ public class studentsystem extends JFrame implements ActionListener {
                     }
                 }
                 if (selectedStudent != null) {
-                     int choice = JOptionPane.showConfirmDialog(this, "Are you sure To delete this student?", "Confirmation", JOptionPane.YES_NO_OPTION);
-                    boolean confirm = (choice == JOptionPane.YES_NO_OPTION);
-                    if(confirm){
+                    int choice = JOptionPane.showConfirmDialog(this, "Are you sure To delete this student?", "Confirmation", JOptionPane.YES_NO_OPTION);
+                    
+                    if(choice == JOptionPane.YES_OPTION){
                         schoolData.deleteStudentToDatabase(studID);
                         JOptionPane.showMessageDialog(this, "Successfully deleted student " + studID , "INFO", JOptionPane.INFORMATION_MESSAGE);
                         tableLoadStudents();
@@ -157,6 +247,32 @@ public class studentsystem extends JFrame implements ActionListener {
             }else{
                 JOptionPane.showMessageDialog(this, "Please Select A student first", "Error", JOptionPane.ERROR_MESSAGE);
             }
+            
+        }else if(e.getSource() == btnSort){
+            sortStudents();
+        
+        }else if(e.getSource() == btnSearch){
+            String text = txtSearch.getText().trim();
+            if(!text.isEmpty()){
+                int targetID;
+                try{
+                    targetID = Integer.parseInt(text);          
+                }catch(NumberFormatException ex){
+                    JOptionPane.showMessageDialog(this, "Please Enter a Valid Student ID number", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                students match = schoolData.searchStudentsById(targetID);
+                if(match != null){
+                    renderStudentRows(Collections.singletonList(match));
+                }else{
+                    renderStudentRows(Collections.emptyList());
+                    JOptionPane.showMessageDialog(this, "No Student Found", "Not Found", JOptionPane.INFORMATION_MESSAGE);
+                }
+            }
+        }else if(e.getSource() == btnClear){
+            txtSearch.setText("");
+            tableLoadStudents();
+            
         }
     }
  

@@ -7,7 +7,7 @@ import javax.swing.*;
 
 public class fillOut extends JFrame implements ActionListener{
     private JButton addbtn, backbtn;
-    private JLabel fnametitle,mnametitle,lnametitle,sectiontitle, examplename;
+    private JLabel fnametitle,mnametitle,lnametitle,sectiontitle;
     private JTextField fnametf,mnametf,lnametf;
     private JComboBox<String> sectionlist;
     private boolean editMode = false;

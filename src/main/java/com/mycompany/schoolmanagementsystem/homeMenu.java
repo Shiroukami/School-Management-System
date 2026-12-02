@@ -63,7 +63,7 @@ public class homeMenu extends JFrame implements ActionListener{
         genReport.setFont(new Font("Arial", Font.BOLD, 18));
         add(genReport);
         
-        addSections = new JButton("Add Section");
+        addSections = new JButton("Manage Sections");
         addSections.setBounds(350, 475, 300, 75);
         addSections.setFont(new Font("Arial", Font.BOLD, 18));
         add(addSections);
@@ -97,6 +97,10 @@ public class homeMenu extends JFrame implements ActionListener{
             manageReports window= new manageReports();
             window.setVisible(true);
             this.dispose();
+            
+        }else if(e.getSource() == addSections){
+            manageSections sectionManage = new manageSections();
+            sectionManage.setVisible(true);
             
         }
     }

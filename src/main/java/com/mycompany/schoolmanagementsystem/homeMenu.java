@@ -7,7 +7,7 @@ import javax.swing.*;
 public class homeMenu extends JFrame implements ActionListener{
     // Variables
     private JLabel title, studcnt, coursecnt, subtitle;
-    private JButton manageStud, manageCourse, manageGrades, genReport;
+    private JButton manageStud, manageCourse, manageGrades, genReport,addSections;
     
     homeMenu(){
         
@@ -29,44 +29,51 @@ public class homeMenu extends JFrame implements ActionListener{
         //Counters
         studcnt = new JLabel("Total Students: ");
         studcnt.setFont(new Font("Arial", Font.BOLD, 18));
-        studcnt.setBounds(200, 85, 320, 100);
+        studcnt.setBounds(200, 85, 300, 100);
         add(studcnt);
         
-        coursecnt = new JLabel("Courses: ");
+        coursecnt = new JLabel("Sections: ");
         coursecnt.setFont(new Font("Arial", Font.BOLD, 18));
-        coursecnt.setBounds(560, 85, 320, 100);
+        coursecnt.setBounds(560, 85, 300, 100);
         add(coursecnt);
         
         //Buttons
         subtitle = new JLabel("Quick Actions: ");
         subtitle.setFont(new Font("Arial", Font.BOLD, 18));
-        subtitle.setBounds(30, 200, 320, 100);
+        subtitle.setBounds(30, 200, 300, 100);
         add(subtitle);
         
         manageStud = new JButton("Manage Students");      
-        manageStud.setBounds(175, 275, 320, 100);
+        manageStud.setBounds(175, 275, 300, 75);
         manageStud.setFont(new Font("Arial", Font.BOLD, 18));
         add(manageStud);
         
         manageCourse = new JButton("Manage Courses");      
-        manageCourse.setBounds(535, 275, 320, 100);
+        manageCourse.setBounds(535, 275, 300, 75);
         manageCourse.setFont(new Font("Arial", Font.BOLD, 18));
         add(manageCourse);
         
         manageGrades = new JButton("Manage Grades");      
-        manageGrades.setBounds(175, 395, 320, 100);
+        manageGrades.setBounds(175, 375, 300, 75);
         manageGrades.setFont(new Font("Arial", Font.BOLD, 18));
         add(manageGrades);
         
         genReport = new JButton("Generate Reports");      
-        genReport.setBounds(535, 395, 320, 100);
+        genReport.setBounds(535, 375, 300, 75);
         genReport.setFont(new Font("Arial", Font.BOLD, 18));
         add(genReport);
+        
+        addSections = new JButton("Add Section");
+        addSections.setBounds(350, 475, 300, 75);
+        addSections.setFont(new Font("Arial", Font.BOLD, 18));
+        add(addSections);
         
         manageStud.addActionListener(this);
         manageCourse.addActionListener(this);
         manageGrades.addActionListener(this);
         genReport.addActionListener(this);
+        addSections.addActionListener(this);
+        
     }
 
     @Override

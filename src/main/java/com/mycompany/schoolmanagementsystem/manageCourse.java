@@ -7,6 +7,7 @@ import java.awt.event.ActionListener;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.util.*;
+import java.util.List;
 
 public class manageCourse extends JFrame implements ActionListener{
     private String originalCourseID = null;
@@ -48,51 +49,25 @@ public class manageCourse extends JFrame implements ActionListener{
         }
     }
     
-    //PopulatingCourseCmb
-    private void populateCourseCmb(){
-        schoolData.loadCourses();
-        coursecmb.removeAllItems();
-        
-        for(courses c: schoolData.courses){
-            coursecmb.addItem(c.getCourseID() + " - " + c.getCourseName());
-        }
-        coursecmb.setSelectedIndex(-1);
+    private String safeText(String val) {
+        return val == null ? "" : val.trim();
     }
-    //RowHolder
-    private static class SectionRow {
-        final String sectionId;
-        final int enrolledCount;
-
-        SectionRow(String sectionId, int enrolledCount) {
-            this.sectionId = sectionId;
-            this.enrolledCount = enrolledCount;
+    
+    private double parseGradeForSort(String text) {
+        String trimmed = safeText(text);
+        if (trimmed.isEmpty()) {
+            return -1.0;
         }
-    }
-
-    private static class StudentEnrollmentRow {
-        final int studentId;
-        final String name;
-        final String status;
-
-        StudentEnrollmentRow(int studentId, String name, String status) {
-            this.studentId = studentId;
-            this.name = name;
-            this.status = status;
+        try {
+            return Double.parseDouble(trimmed);
+        } catch (NumberFormatException ex) {
+            return -1.0;
         }
     }
     
-    //Table Loader
-    private void loadCourseTable() {
-        schoolData.loadCourses();
-        if (lastSortedColumn >= 0) {
-            Comparator<courses> comp = (lastSortedColumn == 1)
-                    ? Comparator.comparing(c -> c.getCourseName() == null ? "" : c.getCourseName(), String.CASE_INSENSITIVE_ORDER)
-                    : Comparator.comparing(c -> c.getCourseID() == null ? "" : c.getCourseID(), String.CASE_INSENSITIVE_ORDER);
-            schoolData.bubbleSort(schoolData.courses, comp, sortAscending);
-        }
-
+    private void renderCourseRows(List<courses> list) {
         coursetblmdl.setRowCount(0);
-        for (courses c : schoolData.courses) {
+        for (courses c : list) {
             Object[] row = {
                 c.getCourseID(),
                 c.getCourseName()
@@ -101,136 +76,225 @@ public class manageCourse extends JFrame implements ActionListener{
         }
     }
     
-    private void loadSectionTable(){
-        schoolData.loadSections();
-        schoolData.loadStudents();
+    private void renderSectionRows(List<Object[]> list) {
         sectiontblmdl.setRowCount(0);
-        for(sections sec : schoolData.sections){
-            String sectionID = sec.getSectionID();
-            int enrolledCount = 0;
-            for(students stud : schoolData.students){
-                if(sectionID.equals(stud.getSectionID())){
-                    enrolledCount++;
-                }
-            }
-            Object[] row = {
-              sec.getSectionID(),
-              enrolledCount  
-            };
+        for (Object[] row : list) {
             sectiontblmdl.addRow(row);
         }
     }
     
-    private void loadStudentTable(String sectionID,String courseID){
+    private void renderStudentEnrollmentRows(List<Object[]> list) {
+        studenttblmdl.setRowCount(0);
+        for (Object[] row : list) {
+            studenttblmdl.addRow(row);
+        }
+    }
+    
+    private Comparator<courses> getCourseComparator(int colIndex) {
+        return (a, b) -> {
+            switch (colIndex) {
+                case 0:
+                    return safeText(a.getCourseID()).compareToIgnoreCase(safeText(b.getCourseID()));
+                case 1:
+                    return safeText(a.getCourseName()).compareToIgnoreCase(safeText(b.getCourseName()));
+                default:
+                    return 0;
+            }
+        };
+    }
+    
+    private Comparator<Object[]> getSectionRowComparator(int colIndex) {
+        return (a, b) -> {
+            switch (colIndex) {
+                case 0:
+                    return safeText(String.valueOf(a[0])).compareToIgnoreCase(safeText(String.valueOf(b[0])));
+                case 1:
+                    return Integer.compare((int) a[1], (int) b[1]);
+                default:
+                    return 0;
+            }
+        };
+    }
+    
+    private Comparator<Object[]> getStudentEnrollmentComparator(int colIndex) {
+        return (a, b) -> {
+            switch (colIndex) {
+                case 0:
+                    return Integer.compare((int) a[0], (int) b[0]);
+                case 1:
+                    return safeText(String.valueOf(a[1])).compareToIgnoreCase(safeText(String.valueOf(b[1])));
+                case 2:
+                    return safeText(String.valueOf(a[2])).compareToIgnoreCase(safeText(String.valueOf(b[2])));
+                default:
+                    return 0;
+            }
+        };
+    }
+    
+    private void populateCourseCmb() {
+        schoolData.loadCourses();
+        coursecmb.removeAllItems();
+        for (courses c : schoolData.courses) {
+            coursecmb.addItem(c.getCourseID() + " - " + c.getCourseName());
+        }
+        coursecmb.setSelectedIndex(-1);
+    }
+    
+    private void loadCourseTable() {
+        schoolData.loadCourses();
+        if (schoolData.courses == null) {
+            renderCourseRows(Collections.emptyList());
+            return;
+        }
+        lastSortedColumn = 0;
+        sortAscending = true;
+        updateSortOrderLabel();
+        if (sortcmb != null && sortcmb.getItemCount() > 0) {
+            sortcmb.setSelectedIndex(0);
+        }
+        List<courses> defaultSorted = new ArrayList<>(schoolData.courses);
+        schoolData.bubbleSort(defaultSorted, getCourseComparator(0), true);
+        renderCourseRows(defaultSorted);
+    }
+    
+    private void loadSectionTable() {
+        schoolData.loadSections();
+        schoolData.loadStudents();
+        if (schoolData.sections == null) {
+            renderSectionRows(Collections.emptyList());
+            return;
+        }
+        lastSecSortedColumn = 0;
+        secSortAscending = true;
+        updateSecSortLabel();
+        if (secSortCmb != null && secSortCmb.getItemCount() > 0) {
+            secSortCmb.setSelectedIndex(0);
+        }
+        List<Object[]> rows = new ArrayList<>();
+        for (sections sec : schoolData.sections) {
+            String sectionID = sec.getSectionID();
+            int enrolledCount = 0;
+            if (schoolData.students != null) {
+                for (students stud : schoolData.students) {
+                    if (sectionID != null && sectionID.equals(stud.getSectionID())) {
+                        enrolledCount++;
+                    }
+                }
+            }
+            rows.add(new Object[]{sectionID, enrolledCount});
+        }
+        schoolData.bubbleSort(rows, getSectionRowComparator(0), true);
+        renderSectionRows(rows);
+    }
+    
+    private void loadStudentTable(String sectionID, String courseID) {
         schoolData.loadStudents();
         schoolData.loadCourses();
         schoolData.loadGrades();
-        studenttblmdl.setRowCount(0);
-        
-        for(students stud : schoolData.students){
-            int studentID = 0;
-            String status = "NOT ENROLLED";
-            if(sectionID.equals(stud.getSectionID())){
-                studentID = stud.getStudentID();
+        if (schoolData.students == null) {
+            renderStudentEnrollmentRows(Collections.emptyList());
+            return;
+        }
+        lastStudSortedColumn = 0;
+        studSortAscending = true;
+        updateStudSortLabel();
+        if (studSortCmb != null && studSortCmb.getItemCount() > 0) {
+            studSortCmb.setSelectedIndex(0);
+        }
+        List<Object[]> rows = new ArrayList<>();
+        for (students stud : schoolData.students) {
+            if (sectionID.equals(stud.getSectionID())) {
+                int studentID = stud.getStudentID();
+                String status = "NOT ENROLLED";
                 String student = stud.getstudentLastName() + ", " + stud.getstudentFirstName() + " " + stud.getstudentMiddleName();
-               for(grades g : schoolData.grades){
-                   if(stud.getStudentID() == g.getStudentID() && courseID.equals(g.getCourseID())){
-                       status = "ENROLLED";
-                   }
-               }
-                Object [] row = {
-                studentID,
-                student,
-                status
-                };
-                studenttblmdl.addRow(row);
+                if (schoolData.grades != null) {
+                    for (grades g : schoolData.grades) {
+                        if (stud.getStudentID() == g.getStudentID() && courseID.equals(g.getCourseID())) {
+                            status = "ENROLLED";
+                        }
+                    }
+                }
+                rows.add(new Object[]{studentID, student, status});
             }
         }
+        schoolData.bubbleSort(rows, getStudentEnrollmentComparator(0), true);
+        renderStudentEnrollmentRows(rows);
     }
-    //Sorts
+    
     private void sortCourseTable() {
-        int selectedCol = sortcmb.getSelectedIndex();
-        if (selectedCol < 0) {
-            selectedCol = 0;
+        if (sortcmb == null || schoolData.courses == null || schoolData.courses.isEmpty()) {
+            return;
         }
-
-        if (selectedCol == lastSortedColumn) {
+        int colIndex = sortcmb.getSelectedIndex();
+        if (colIndex < 0) {
+            return;
+        }
+        if (colIndex == lastSortedColumn) {
             sortAscending = !sortAscending;
         } else {
-            lastSortedColumn = selectedCol;
             sortAscending = true;
+            lastSortedColumn = colIndex;
         }
-
         updateSortOrderLabel();
-        loadCourseTable();
+        List<courses> sortedList = new ArrayList<>(schoolData.courses);
+        Comparator<courses> comparator = getCourseComparator(colIndex);
+        schoolData.bubbleSort(sortedList, comparator, sortAscending);
+        renderCourseRows(sortedList);
     }
     
     private void sortSectionTable() {
-        int col = secSortCmb.getSelectedIndex();
-        if (col < 0) col = 0;
-
-        if (col == lastSecSortedColumn) {
+        if (secSortCmb == null || sectiontblmdl.getRowCount() == 0) {
+            return;
+        }
+        int colIndex = secSortCmb.getSelectedIndex();
+        if (colIndex < 0) {
+            return;
+        }
+        if (colIndex == lastSecSortedColumn) {
             secSortAscending = !secSortAscending;
         } else {
-            lastSecSortedColumn = col;
             secSortAscending = true;
+            lastSecSortedColumn = colIndex;
         }
         updateSecSortLabel();
-
-        java.util.ArrayList<SectionRow> rows = new java.util.ArrayList<>();
+        List<Object[]> rows = new ArrayList<>();
         for (int i = 0; i < sectiontblmdl.getRowCount(); i++) {
-            String secId = String.valueOf(sectiontblmdl.getValueAt(i, 0));
-            int count = Integer.parseInt(String.valueOf(sectiontblmdl.getValueAt(i, 1)));
-            rows.add(new SectionRow(secId, count));
+            rows.add(new Object[]{
+                sectiontblmdl.getValueAt(i, 0),
+                Integer.parseInt(String.valueOf(sectiontblmdl.getValueAt(i, 1)))
+            });
         }
-
-        Comparator<SectionRow> comp = (col == 1)
-                ? Comparator.comparingInt(r -> r.enrolledCount)
-                : Comparator.comparing(r -> r.sectionId, String.CASE_INSENSITIVE_ORDER);
-
-        schoolData.bubbleSort(rows, comp, secSortAscending);
-
-        sectiontblmdl.setRowCount(0);
-        for (SectionRow r : rows) {
-            sectiontblmdl.addRow(new Object[]{r.sectionId, r.enrolledCount});
-        }
+        Comparator<Object[]> comparator = getSectionRowComparator(colIndex);
+        schoolData.bubbleSort(rows, comparator, secSortAscending);
+        renderSectionRows(rows);
     }
     
     private void sortStudentEnrollmentTable() {
-        int col = studSortCmb.getSelectedIndex();
-        if (col < 0) col = 0;
-
-        if (col == lastStudSortedColumn) {
+        if (studSortCmb == null || studenttblmdl.getRowCount() == 0) {
+            return;
+        }
+        int colIndex = studSortCmb.getSelectedIndex();
+        if (colIndex < 0) {
+            return;
+        }
+        if (colIndex == lastStudSortedColumn) {
             studSortAscending = !studSortAscending;
         } else {
-            lastStudSortedColumn = col;
             studSortAscending = true;
+            lastStudSortedColumn = colIndex;
         }
         updateStudSortLabel();
-
-        java.util.ArrayList<StudentEnrollmentRow> rows = new java.util.ArrayList<>();
+        List<Object[]> rows = new ArrayList<>();
         for (int i = 0; i < studenttblmdl.getRowCount(); i++) {
-            int studId = Integer.parseInt(String.valueOf(studenttblmdl.getValueAt(i, 0)));
-            String name = String.valueOf(studenttblmdl.getValueAt(i, 1));
-            String status = String.valueOf(studenttblmdl.getValueAt(i, 2));
-            rows.add(new StudentEnrollmentRow(studId, name, status));
+            rows.add(new Object[]{
+                Integer.parseInt(String.valueOf(studenttblmdl.getValueAt(i, 0))),
+                String.valueOf(studenttblmdl.getValueAt(i, 1)),
+                String.valueOf(studenttblmdl.getValueAt(i, 2))
+            });
         }
-
-        Comparator<StudentEnrollmentRow> comp;
-        if (col == 1) {
-            comp = Comparator.comparing(r -> r.name, String.CASE_INSENSITIVE_ORDER);
-        } else if (col == 2) {
-            comp = Comparator.comparing(r -> r.status, String.CASE_INSENSITIVE_ORDER);
-        } else {
-            comp = Comparator.comparingInt(r -> r.studentId);
-        }
-
-        schoolData.bubbleSort(rows, comp, studSortAscending);
-
-        studenttblmdl.setRowCount(0);
-        for (StudentEnrollmentRow r : rows) {
-            studenttblmdl.addRow(new Object[]{r.studentId, r.name, r.status});
-        }
+        Comparator<Object[]> comparator = getStudentEnrollmentComparator(colIndex);
+        schoolData.bubbleSort(rows, comparator, studSortAscending);
+        renderStudentEnrollmentRows(rows);
     }
     
     manageCourse(){
@@ -612,9 +676,19 @@ public class manageCourse extends JFrame implements ActionListener{
                 JOptionPane.showMessageDialog(this, "Please Select a Section and a Course First", "Error", JOptionPane.ERROR_MESSAGE);
             }
         }else if (e.getSource() == sortbtn) {
-            sortCourseTable();
+            if(coursetblmdl.getRowCount() !=0){
+                sortCourseTable();
+            }else{
+                JOptionPane.showMessageDialog(this, "There's nothing to sort", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+                   
         } else if (e.getSource() == secSortBtn) {
-            sortSectionTable();
+            if(sectiontblmdl.getRowCount() !=0){
+                sortSectionTable();
+            }else{
+                JOptionPane.showMessageDialog(this, "There's nothing to sort", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+            
         } else if (e.getSource() == studSortBtn) {
             if(studenttblmdl.getRowCount() != 0){
                 sortStudentEnrollmentTable();

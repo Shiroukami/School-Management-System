@@ -249,7 +249,12 @@ public class studentsystem extends JFrame implements ActionListener {
             }
             
         }else if(e.getSource() == btnSort){
-            sortStudents();
+            if(tblmdlstudents.getRowCount() != 0){
+                sortStudents();
+            }else{
+                JOptionPane.showMessageDialog(this, "No students to sort", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+            
         
         }else if(e.getSource() == btnSearch){
             String text = txtSearch.getText().trim();

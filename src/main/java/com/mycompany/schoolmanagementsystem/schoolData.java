@@ -335,4 +335,58 @@ public class schoolData {
         int foundIndex = binarySearch(sortedById, target, byIdAsc);
         return foundIndex >= 0 ? sortedById.get(foundIndex) : null;
     }
+    
+    public static ArrayList<grades> findGradesByStudentId(int studentID) {
+        ArrayList<grades> matches = new ArrayList<>();
+        if (grades == null || grades.isEmpty()) {
+            return matches;
+        }
+
+        java.util.Comparator<grades> byStudentIdAsc = (a, b) -> Integer.compare(a.getStudentID(), b.getStudentID());
+        ArrayList<grades> sorted = new ArrayList<>(grades);
+        bubbleSort(sorted, byStudentIdAsc, true);
+
+        grades target = new grades(studentID, "", -1.0);
+        int foundIdx = binarySearch(sorted, target, byStudentIdAsc);
+        if (foundIdx < 0) {
+            return matches;
+        }
+
+        int left = foundIdx;
+        while (left - 1 >= 0 && sorted.get(left - 1).getStudentID() == studentID) {
+            left--;
+        }
+
+        int right = foundIdx;
+        while (right + 1 < sorted.size() && sorted.get(right + 1).getStudentID() == studentID) {
+            right++;
+        }
+
+        for (int i = left; i <= right; i++) {
+            matches.add(sorted.get(i));
+        }
+        return matches;
+    }
+    public static grades findGradeByStudentAndCourse(int studentID, String courseID) {
+        if (grades == null || grades.isEmpty() || courseID == null) {
+            return null;
+        }
+
+        java.util.Comparator<grades> byStudentAndCourse = (a, b) -> {
+            int idCmp = Integer.compare(a.getStudentID(), b.getStudentID());
+            if (idCmp != 0) {
+                return idCmp;
+            }
+            String c1 = a.getCourseID() == null ? "" : a.getCourseID();
+            String c2 = b.getCourseID() == null ? "" : b.getCourseID();
+            return c1.compareToIgnoreCase(c2);
+        };
+
+        ArrayList<grades> sorted = new ArrayList<>(grades);
+        bubbleSort(sorted, byStudentAndCourse, true);
+
+        grades target = new grades(studentID, courseID.trim(), -1.0);
+        int foundIdx = binarySearch(sorted, target, byStudentAndCourse);
+        return foundIdx >= 0 ? sorted.get(foundIdx) : null;
+    }
 }

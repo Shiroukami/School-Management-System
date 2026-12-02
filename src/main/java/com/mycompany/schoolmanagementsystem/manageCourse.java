@@ -616,7 +616,11 @@ public class manageCourse extends JFrame implements ActionListener{
         } else if (e.getSource() == secSortBtn) {
             sortSectionTable();
         } else if (e.getSource() == studSortBtn) {
-            sortStudentEnrollmentTable();
+            if(studenttblmdl.getRowCount() != 0){
+                sortStudentEnrollmentTable();
+            }else{
+                JOptionPane.showMessageDialog(this, "There's nothing to sort", "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 }

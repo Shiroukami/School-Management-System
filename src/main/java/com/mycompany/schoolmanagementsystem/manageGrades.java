@@ -7,17 +7,114 @@ import javax.swing.*;
 import javax.swing.event.TableModelEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellEditor;
+import java.util.*;
 
 public class manageGrades extends JFrame implements ActionListener {
-    private JButton homebtn,searchbtn,clearbtn,editbtn,printbtn,viewbtn,viewbtn1;
+    private JButton homebtn,searchbtn,clearbtn,editbtn,printbtn,viewbtn,viewbtn1,studsortbtn, gradesortbtn,resetstudsearchbtn, gradesearchbtn, gradeclearbtn;
     private DefaultTableModel gradestblmodel,studentstblmdl;
     private JScrollPane gradesp, studentsp;
     private JTable gradestbl, studenttbl;
     private static final String[] gradestblcol = {"Course ID", "Grades"};
     private static final String[] studenttblcol = {"Student ID", "Name"};
     private JTextField gradetxtfield,searchtxtfield;
-    private JLabel title, sectionfiltertxt, gradeentry, coursename, studtitle, gradestitle,searchtitle;
-    private JComboBox <String> sectionsfilter;
+    private JLabel title, sectionfiltertxt, gradesearchlbl, studtitle, gradestitle,searchtitle,studsortlabel, gradesortlabel;
+    private JComboBox <String> sectionsfilter,studsortcmb, gradesortcmb;
+    private boolean studsortasc = true;
+    private int laststudsortcol = -1;
+    private boolean gradeSortAsc = true;
+    private int lastgradesortcol = -1;
+    
+    private void updateSortOrderLabel() {
+        if (studsortlabel != null) {
+            studsortlabel.setText(studsortasc  ? "Order: ASC" : "Order: DESC");
+        }
+    }
+    
+    private static class studentRowItem{
+        final int studentID;
+        final String name;
+
+        studentRowItem(int studentID, String name) {
+            this.studentID = studentID;
+            this.name = name;
+        }
+    }
+    
+    private static class gradeRowItem{
+        final String courseID;
+        final String gradeDisplay;
+
+        gradeRowItem(String courseID, String gradeDisplay) {
+            this.courseID = courseID;
+            this.gradeDisplay = gradeDisplay;
+        } 
+    }
+    
+    private void sortStudentListTable(){
+        int col = studsortcmb.getSelectedIndex();
+        if(col <0) col = 0;
+        
+        if(col == laststudsortcol){
+            studsortasc = !studsortasc;
+        }else{
+            laststudsortcol = col;
+            studsortasc = true;
+        }
+        updateSortOrderLabel();
+        ArrayList<studentRowItem> rows = new ArrayList<>();
+        for (int i = 0; i < studentstblmdl.getRowCount(); i++) {
+            int id = Integer.parseInt(String.valueOf(studentstblmdl.getValueAt(i, 0)));
+            String name = String.valueOf(studentstblmdl.getValueAt(i, 1));
+            rows.add(new studentRowItem(id, name));
+        }
+        Comparator<studentRowItem> comp = (col == 1)
+            ? Comparator.comparing(r -> r.name, String.CASE_INSENSITIVE_ORDER)
+            : Comparator.comparingInt(r -> r.studentID);
+
+        schoolData.bubbleSort(rows, comp, studsortasc);
+        studentstblmdl.setRowCount(0);
+        for (studentRowItem r : rows) {
+            studentstblmdl.addRow(new Object[]{r.studentID, r.name});
+        }
+    }
+    
+    private void sortGradesTable() {
+        int col = gradesortcmb.getSelectedIndex();
+        if (col < 0) col = 0;
+
+        if (col == lastgradesortcol) {
+            gradeSortAsc = !gradeSortAsc;
+        } else {
+            lastgradesortcol = col;
+            gradeSortAsc = true;
+        }
+        updateSortOrderLabel();
+
+        ArrayList<gradeRowItem> rows = new ArrayList<>();
+        for (int i = 0; i < gradestblmodel.getRowCount(); i++) {
+            String courseId = String.valueOf(gradestblmodel.getValueAt(i, 0));
+            String gradeVal = gradestblmodel.getValueAt(i, 1) == null ? "" : String.valueOf(gradestblmodel.getValueAt(i, 1)).trim();
+            rows.add(new gradeRowItem(courseId, gradeVal));
+        }
+
+        Comparator<gradeRowItem> comp = (col == 1)
+                ? Comparator.comparingDouble(r -> {
+                    if (r.gradeDisplay.isEmpty()) return -1.0;
+                    try {
+                        return Double.parseDouble(r.gradeDisplay);
+                    } catch (NumberFormatException ex) {
+                        return -1.0;
+                    }
+                })
+                : Comparator.comparing(r -> r.courseID, String.CASE_INSENSITIVE_ORDER);
+
+        schoolData.bubbleSort(rows, comp, gradeSortAsc);
+
+        gradestblmodel.setRowCount(0);
+        for (gradeRowItem r : rows) {
+            gradestblmodel.addRow(new Object[]{r.courseID, r.gradeDisplay});
+        }
+    }
     
     private void populatecmbbox(){
         schoolData.loadSections();
@@ -52,35 +149,87 @@ public class manageGrades extends JFrame implements ActionListener {
     private void loadGradesTable(int studentID){
         boolean hasCourse = false;
         schoolData.loadGrades();
+        ArrayList<grades> studentGrades = schoolData.findGradesByStudentId(studentID);
         gradestblmodel.setRowCount(0);
-        for(grades g : schoolData.grades){
-            String courseID = null;
-            double score = 0.0;
-            String tempscore = "";
-            if(studentID == g.getStudentID()){
-                hasCourse = true;
-                courseID = g.getCourseID();
-                score = g.getGradeValue();
-                if(score > 0){
-                    Object [] row = {
-                        courseID,
-                        score
-                    };
-                    gradestblmodel.addRow(row);
-                }else{
-                   Object [] row = {
-                        courseID,
-                        tempscore
-                    };
-                   gradestblmodel.addRow(row);
-                }
-            }
+        ArrayList<gradeRowItem> rows = new ArrayList<>();
+        for (grades g : studentGrades) {
+            double score = g.getGradeValue();
+            String displayScore = (score > 0) ? String.valueOf(score) : "";
+            rows.add(new gradeRowItem(g.getCourseID(), displayScore));
         }
-        if(!hasCourse){
-            JOptionPane.showMessageDialog(this, "This Student Isn't enrolled to any course yet", "No Courses", JOptionPane.WARNING_MESSAGE);
+        if (lastgradesortcol >= 0) {
+            Comparator<gradeRowItem> comp = (lastgradesortcol == 1)
+                    ? Comparator.comparingDouble(r -> r.gradeDisplay.isEmpty() ? -1.0 : Double.parseDouble(r.gradeDisplay))
+                    : Comparator.comparing(r -> r.courseID == null ? "" : r.courseID, String.CASE_INSENSITIVE_ORDER);
+            schoolData.bubbleSort(rows, comp, gradeSortAsc);
         }
+        for (gradeRowItem r : rows) {
+            gradestblmodel.addRow(new Object[]{r.courseID, r.gradeDisplay});
+        }
+        
     }
     
+    private void searchStudentById() {
+        String raw = searchtxtfield.getText().trim();
+        if (raw.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a Student ID.", "Input Required", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int targetId;
+        try {
+            targetId = Integer.parseInt(raw);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Please enter a valid numeric Student ID.", "Invalid Input", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        schoolData.loadStudents();
+        students found = schoolData.searchStudentsById(targetId);
+
+        studentstblmdl.setRowCount(0);
+        gradestblmodel.setRowCount(0);
+
+        if (found == null) {
+            JOptionPane.showMessageDialog(this, "No student found with Student ID: " + targetId, "Not Found", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        String fullName = found.getstudentLastName() + ", " + found.getstudentFirstName() + " " + found.getstudentMiddleName();
+        studentstblmdl.addRow(new Object[]{found.getStudentID(), fullName});
+        studenttbl.setRowSelectionInterval(0, 0);
+        loadGradesTable(found.getStudentID());
+    }
+    private void searchGradeByCourseId() {
+        int selectedRow = studenttbl.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a student first.", "No Student Selected", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String courseQuery = gradetxtfield.getText().trim();
+        if (courseQuery.isEmpty()) {
+            int studentID = (int) studentstblmdl.getValueAt(selectedRow, 0);
+            loadGradesTable(studentID);
+            return;
+        }
+
+        int studentID = (int) studentstblmdl.getValueAt(selectedRow, 0);
+        schoolData.loadGrades();
+        grades match = schoolData.findGradeByStudentAndCourse(studentID, courseQuery);
+
+        gradestblmodel.setRowCount(0);
+        if (match == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No grade found for Course ID \"" + courseQuery + "\" for Student ID " + studentID + ".",
+                    "Not Found",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        String displayScore = (match.getGradeValue() > 0) ? String.valueOf(match.getGradeValue()) : "";
+        gradestblmodel.addRow(new Object[]{match.getCourseID(), displayScore});
+    }
     private double parseGradeValue(Object rawValue) {
         if (rawValue == null) {
         return -1.0;
@@ -168,12 +317,12 @@ public class manageGrades extends JFrame implements ActionListener {
         studenttbl = new JTable(studentstblmdl);
         studenttbl.setFillsViewportHeight(true);
         studentsp = new JScrollPane(studenttbl);
-        studentsp.setBounds(10, 185, 540, 450);
+        studentsp.setBounds(10, 210, 540, 425);
         add(studentsp);
         
         gradestitle = new JLabel("Student Grades");
         gradestitle.setFont(new Font("Arial", Font.BOLD, 15));
-        gradestitle.setBounds(600, 200, 125, 50);
+        gradestitle.setBounds(600, 195, 150, 30);
         add(gradestitle);
         
         gradestblmodel= new DefaultTableModel(gradestblcol,0){
@@ -190,7 +339,7 @@ public class manageGrades extends JFrame implements ActionListener {
         }
     });
         gradesp = new JScrollPane(gradestbl);
-        gradesp.setBounds(600, 250, 450, 300);
+        gradesp.setBounds(600, 258, 450, 297);
         add(gradesp);
         
         viewbtn = new JButton("View Grades");
@@ -209,12 +358,58 @@ public class manageGrades extends JFrame implements ActionListener {
         printbtn.setBounds(950, 580, 75, 50);
         add(printbtn);
         
+        studsortcmb = new JComboBox<>(studenttblcol); 
+        studsortcmb.setBounds(10, 182, 120, 24);
+        add(studsortcmb);
+        studsortbtn = new JButton("Sort");
+        studsortbtn.setBounds(135, 182, 70, 24);
+        add(studsortbtn);
+        studsortlabel = new JLabel("Order: ASC");
+        studsortlabel.setBounds(212, 182, 110, 24);
+        add(studsortlabel);
+        gradesortcmb = new JComboBox<>(gradestblcol); 
+        gradesortcmb.setBounds(600, 228, 120, 24);
+        add(gradesortcmb);
+        gradesortbtn = new JButton("Sort");
+        gradesortbtn.setBounds(725, 228, 70, 24);
+        add(gradesortbtn);
+        gradesortlabel = new JLabel("Order: ASC");
+        gradesortlabel.setBounds(802, 228, 110, 24);
+        add(gradesortlabel);
+        
+        resetstudsearchbtn = new JButton("Clear");
+        resetstudsearchbtn.setBounds(455, 100, 75, 25);
+        add(resetstudsearchbtn);
+        
+        gradesearchlbl = new JLabel("Search Course ID:");
+        gradesearchlbl.setFont(new Font("Arial", Font.BOLD, 12));
+        gradesearchlbl.setBounds(600, 165, 120, 25);
+        add(gradesearchlbl);
+        
+        gradetxtfield = new JTextField();
+        gradetxtfield.setBounds(720, 165, 175, 25);
+        add(gradetxtfield);
+        
+        gradesearchbtn = new JButton("Find");
+        gradesearchbtn.setBounds(900, 165, 70, 25);
+        add(gradesearchbtn);
+        
+        gradeclearbtn = new JButton("Reset");
+        gradeclearbtn.setBounds(975, 165, 75, 25);
+        add(gradeclearbtn);
+        
         homebtn.addActionListener(this);
         editbtn.addActionListener(this);
         clearbtn.addActionListener(this);
         printbtn.addActionListener(this);
         viewbtn1.addActionListener(this);
         viewbtn.addActionListener(this);
+        studsortbtn.addActionListener(this);
+        gradesortbtn.addActionListener(this);
+        searchbtn.addActionListener(this);
+        resetstudsearchbtn.addActionListener(this);
+        gradesearchbtn.addActionListener(this);
+        gradeclearbtn.addActionListener(this);
         
     
     } 
@@ -306,7 +501,30 @@ public class manageGrades extends JFrame implements ActionListener {
                 JOptionPane.showMessageDialog(this, "Please Select a student to edit and View their Grades First", "Error", JOptionPane.ERROR_MESSAGE);
             }
         
-        }
+        } else if (e.getSource() == studsortbtn) {
+            sortStudentListTable();
         
+        } else if (e.getSource() == gradesortbtn) {
+            sortGradesTable();
+        }else if (e.getSource() == searchbtn) {
+            searchStudentById();
+        } else if (e.getSource() == resetstudsearchbtn) {
+            searchtxtfield.setText("");
+            studentstblmdl.setRowCount(0);
+            gradestblmodel.setRowCount(0);
+            if (sectionsfilter.getSelectedIndex() != -1) {
+                loadStudentTable((String) sectionsfilter.getSelectedItem());
+            }
+        } else if (e.getSource() == gradesearchbtn) {
+            searchGradeByCourseId();
+        } else if (e.getSource() == gradeclearbtn) {
+            gradetxtfield.setText("");
+            int selectedRow = studenttbl.getSelectedRow();
+            if (selectedRow != -1) {
+                loadGradesTable((int) studentstblmdl.getValueAt(selectedRow, 0));
+            } else {
+                gradestblmodel.setRowCount(0);
+            }
+        }
     }
 }

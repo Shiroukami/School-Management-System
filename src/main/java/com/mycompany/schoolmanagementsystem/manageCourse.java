@@ -6,11 +6,12 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import java.util.*;
 
 public class manageCourse extends JFrame implements ActionListener{
     private String originalCourseID = null;
-    private JButton addbtn,delbtn,upbtn,savebtn,homebtn,viewbtn,enrollbtn,removebtn,enrollbtn1,removebtn1;
-    private JLabel title,title1,title2,courseIDtitle,coursenametitle,courseselectedtitle,sectionstitle,enrolledstudentstitle;
+    private JButton addbtn,delbtn,upbtn,savebtn,homebtn,viewbtn,enrollbtn,removebtn,enrollbtn1,removebtn1,sortbtn,secSortBtn, studSortBtn;
+    private JLabel title,title1,title2,courseIDtitle,coursenametitle,courseselectedtitle,sectionstitle,enrolledstudentstitle,sortLabel,secSortLabel, studSortLabel;
     private DefaultTableModel coursetblmdl,sectiontblmdl,studenttblmdl;
     private static final String[] coursetblcon = {"Course ID", "Course Name"}; 
     private static final String[] sectiontblcon = {"Section ID", "No. Enrolled"};
@@ -20,10 +21,34 @@ public class manageCourse extends JFrame implements ActionListener{
     private JTabbedPane tp;
     private JPanel catalogPanel, enrollmentPanel;
     private JTextField courseIDtf,coursenametf;
-    private JComboBox<String> coursecmb;
+    private JComboBox<String> coursecmb,sortcmb,secSortCmb, studSortCmb;
     private boolean upispressed = false;
+    private boolean sortAscending = true;
+    private int lastSortedColumn = -1;
+    private boolean secSortAscending = true;
+    private int lastSecSortedColumn = -1;
+    private boolean studSortAscending = true;
+    private int lastStudSortedColumn = -1;
     
+    //SortLabelUpdate
+    private void updateSortOrderLabel() {
+        if (sortLabel != null) {
+            sortLabel.setText(sortAscending ? "Order: ASC" : "Order: DESC");
+        }
+    }
+    private void updateSecSortLabel() {
+        if (secSortLabel != null) {
+            secSortLabel.setText(secSortAscending ? "Order: ASC" : "Order: DESC");
+        }
+    }
     
+    private void updateStudSortLabel() {
+        if (studSortLabel != null) {
+            studSortLabel.setText(studSortAscending ? "Order: ASC" : "Order: DESC");
+        }
+    }
+    
+    //PopulatingCourseCmb
     private void populateCourseCmb(){
         schoolData.loadCourses();
         coursecmb.removeAllItems();
@@ -33,13 +58,42 @@ public class manageCourse extends JFrame implements ActionListener{
         }
         coursecmb.setSelectedIndex(-1);
     }
+    //RowHolder
+    private static class SectionRow {
+        final String sectionId;
+        final int enrolledCount;
+
+        SectionRow(String sectionId, int enrolledCount) {
+            this.sectionId = sectionId;
+            this.enrolledCount = enrolledCount;
+        }
+    }
+
+    private static class StudentEnrollmentRow {
+        final int studentId;
+        final String name;
+        final String status;
+
+        StudentEnrollmentRow(int studentId, String name, String status) {
+            this.studentId = studentId;
+            this.name = name;
+            this.status = status;
+        }
+    }
     
-    private void loadCourseTable(){
+    //Table Loader
+    private void loadCourseTable() {
         schoolData.loadCourses();
+        if (lastSortedColumn >= 0) {
+            Comparator<courses> comp = (lastSortedColumn == 1)
+                    ? Comparator.comparing(c -> c.getCourseName() == null ? "" : c.getCourseName(), String.CASE_INSENSITIVE_ORDER)
+                    : Comparator.comparing(c -> c.getCourseID() == null ? "" : c.getCourseID(), String.CASE_INSENSITIVE_ORDER);
+            schoolData.bubbleSort(schoolData.courses, comp, sortAscending);
+        }
+
         coursetblmdl.setRowCount(0);
-        
-        for(courses c: schoolData.courses){
-            Object[] row ={
+        for (courses c : schoolData.courses) {
+            Object[] row = {
                 c.getCourseID(),
                 c.getCourseName()
             };
@@ -93,6 +147,92 @@ public class manageCourse extends JFrame implements ActionListener{
             }
         }
     }
+    //Sorts
+    private void sortCourseTable() {
+        int selectedCol = sortcmb.getSelectedIndex();
+        if (selectedCol < 0) {
+            selectedCol = 0;
+        }
+
+        if (selectedCol == lastSortedColumn) {
+            sortAscending = !sortAscending;
+        } else {
+            lastSortedColumn = selectedCol;
+            sortAscending = true;
+        }
+
+        updateSortOrderLabel();
+        loadCourseTable();
+    }
+    
+    private void sortSectionTable() {
+        int col = secSortCmb.getSelectedIndex();
+        if (col < 0) col = 0;
+
+        if (col == lastSecSortedColumn) {
+            secSortAscending = !secSortAscending;
+        } else {
+            lastSecSortedColumn = col;
+            secSortAscending = true;
+        }
+        updateSecSortLabel();
+
+        java.util.ArrayList<SectionRow> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < sectiontblmdl.getRowCount(); i++) {
+            String secId = String.valueOf(sectiontblmdl.getValueAt(i, 0));
+            int count = Integer.parseInt(String.valueOf(sectiontblmdl.getValueAt(i, 1)));
+            rows.add(new SectionRow(secId, count));
+        }
+
+        Comparator<SectionRow> comp = (col == 1)
+                ? Comparator.comparingInt(r -> r.enrolledCount)
+                : Comparator.comparing(r -> r.sectionId, String.CASE_INSENSITIVE_ORDER);
+
+        schoolData.bubbleSort(rows, comp, secSortAscending);
+
+        sectiontblmdl.setRowCount(0);
+        for (SectionRow r : rows) {
+            sectiontblmdl.addRow(new Object[]{r.sectionId, r.enrolledCount});
+        }
+    }
+    
+    private void sortStudentEnrollmentTable() {
+        int col = studSortCmb.getSelectedIndex();
+        if (col < 0) col = 0;
+
+        if (col == lastStudSortedColumn) {
+            studSortAscending = !studSortAscending;
+        } else {
+            lastStudSortedColumn = col;
+            studSortAscending = true;
+        }
+        updateStudSortLabel();
+
+        java.util.ArrayList<StudentEnrollmentRow> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < studenttblmdl.getRowCount(); i++) {
+            int studId = Integer.parseInt(String.valueOf(studenttblmdl.getValueAt(i, 0)));
+            String name = String.valueOf(studenttblmdl.getValueAt(i, 1));
+            String status = String.valueOf(studenttblmdl.getValueAt(i, 2));
+            rows.add(new StudentEnrollmentRow(studId, name, status));
+        }
+
+        Comparator<StudentEnrollmentRow> comp;
+        if (col == 1) {
+            comp = Comparator.comparing(r -> r.name, String.CASE_INSENSITIVE_ORDER);
+        } else if (col == 2) {
+            comp = Comparator.comparing(r -> r.status, String.CASE_INSENSITIVE_ORDER);
+        } else {
+            comp = Comparator.comparingInt(r -> r.studentId);
+        }
+
+        schoolData.bubbleSort(rows, comp, studSortAscending);
+
+        studenttblmdl.setRowCount(0);
+        for (StudentEnrollmentRow r : rows) {
+            studenttblmdl.addRow(new Object[]{r.studentId, r.name, r.status});
+        }
+    }
+    
     manageCourse(){
         setTitle("School Management System");
         setSize(1080, 720);// 720p
@@ -128,24 +268,33 @@ public class manageCourse extends JFrame implements ActionListener{
         coursesp.setBounds(10, 35, 500, 475);
         
         title2 = new JLabel("Course Details");
-        title2.setBounds(525, 75, 100, 50);
+        title2.setBounds(525, 100, 100, 50);
         courseIDtitle = new JLabel("Course ID:");
-        courseIDtitle.setBounds(530,125,100,25);
+        courseIDtitle.setBounds(530,150,100,25);
         courseIDtf = new JTextField();
-        courseIDtf.setBounds(600, 125, 350, 25);
+        courseIDtf.setBounds(600, 150, 350, 25);
         coursenametitle = new JLabel("Course Name:");
-        coursenametitle.setBounds(530, 160, 100, 25);
+        coursenametitle.setBounds(530, 185, 100, 25);
         coursenametf = new JTextField();
-        coursenametf.setBounds(625, 160, 325, 25);
+        coursenametf.setBounds(625, 185, 325, 25);
         
         addbtn = new JButton("Create Course");
-        addbtn.setBounds(530, 200, 150, 50);
+        addbtn.setBounds(530, 225, 150, 50);
         upbtn = new JButton("Update");
-        upbtn.setBounds(690, 200, 100, 50);
+        upbtn.setBounds(690, 225, 100, 50);
         savebtn = new JButton("Save");
-        savebtn.setBounds(800, 200, 100, 50);
+        savebtn.setBounds(800, 225, 100, 50);
         delbtn = new JButton("Delete");
-        delbtn.setBounds(910, 200, 100, 50);
+        delbtn.setBounds(910, 225, 100, 50);
+        
+        sortcmb = new JComboBox<>(coursetblcon);
+        sortcmb.setBounds(525, 50, 100, 25);
+        sortbtn = new JButton("Sort");
+        sortbtn.setBounds(630, 50, 75, 25);
+        sortLabel = new JLabel("Order: ASC");
+        sortLabel.setBounds(710, 50, 100, 25);
+        
+        
         loadCourseTable();
         
         catalogPanel = new JPanel();
@@ -161,6 +310,9 @@ public class manageCourse extends JFrame implements ActionListener{
         catalogPanel.add(upbtn);
         catalogPanel.add(savebtn);
         catalogPanel.add(delbtn);
+        catalogPanel.add(sortcmb);
+        catalogPanel.add(sortbtn);
+        catalogPanel.add(sortLabel);
         
         //enrollment
         courseselectedtitle = new JLabel("Course Selected:");
@@ -169,7 +321,7 @@ public class manageCourse extends JFrame implements ActionListener{
         populateCourseCmb();
         coursecmb.setBounds(145, 10, 350, 25);
         sectionstitle = new JLabel("Sections:");
-        sectionstitle.setBounds(10, 50, 75, 25);
+        sectionstitle.setBounds(10, 50, 95, 25);
         
         sectiontblmdl = new DefaultTableModel(sectiontblcon, 0){
         @Override
@@ -183,7 +335,7 @@ public class manageCourse extends JFrame implements ActionListener{
         sectionsp.setBounds(10, 85, 500, 300);
         
         enrolledstudentstitle = new JLabel("Enrolled Students(in Selected)");
-        enrolledstudentstitle.setBounds(525, 50, 200, 25);
+        enrolledstudentstitle.setBounds(525, 50, 185, 25);
         studenttblmdl = new DefaultTableModel(studenttblcon, 0){
         @Override
             public boolean isCellEditable(int row, int column) {
@@ -206,6 +358,20 @@ public class manageCourse extends JFrame implements ActionListener{
         removebtn1 = new JButton("Remove Section");
         removebtn1.setBounds(840, 425, 150, 50);
         
+        secSortCmb = new JComboBox<>(sectiontblcon);
+        secSortCmb.setBounds(110, 50, 115, 25);
+        secSortBtn = new JButton("Sort");
+        secSortBtn.setBounds(230, 50, 65, 25);
+        secSortLabel = new JLabel("Order: ASC");
+        secSortLabel.setBounds(300, 50, 95, 25);
+        
+        studSortCmb = new JComboBox<>(studenttblcon);
+        studSortCmb.setBounds(715, 50, 105, 25);
+        studSortBtn = new JButton("Sort");
+        studSortBtn.setBounds(825, 50, 65, 25);
+        studSortLabel = new JLabel("Order: ASC");
+        studSortLabel.setBounds(895, 50, 130, 25);
+        
         enrollmentPanel = new JPanel();
         enrollmentPanel.setLayout(null);
         enrollmentPanel.add(courseselectedtitle);
@@ -219,6 +385,13 @@ public class manageCourse extends JFrame implements ActionListener{
         enrollmentPanel.add(enrollbtn1);
         enrollmentPanel.add(removebtn1);
         enrollmentPanel.add(viewbtn);
+        enrollmentPanel.add(secSortCmb);
+        enrollmentPanel.add(secSortBtn);
+        enrollmentPanel.add(secSortLabel);
+        enrollmentPanel.add(studSortCmb);
+        enrollmentPanel.add(studSortBtn);
+        enrollmentPanel.add(studSortLabel);
+        
         tp = new JTabbedPane();
         tp.setBounds(10, 100, 1045, 550);
         tp.addTab("Catalog", catalogPanel);
@@ -226,17 +399,20 @@ public class manageCourse extends JFrame implements ActionListener{
         loadSectionTable();
         add(tp);
         
-      homebtn.addActionListener(this);
-      addbtn.addActionListener(this);
-      delbtn.addActionListener(this);
-      upbtn.addActionListener(this);
-      savebtn.addActionListener(this);
-      enrollbtn.addActionListener(this);
-      removebtn.addActionListener(this);
-      enrollbtn1.addActionListener(this);
-      removebtn1.addActionListener(this);
-      viewbtn.addActionListener(this);
-    }
+        homebtn.addActionListener(this);
+        addbtn.addActionListener(this);
+        delbtn.addActionListener(this);
+        upbtn.addActionListener(this);
+        savebtn.addActionListener(this);
+        enrollbtn.addActionListener(this);
+        removebtn.addActionListener(this);
+        enrollbtn1.addActionListener(this);
+        removebtn1.addActionListener(this);
+        viewbtn.addActionListener(this);
+        sortbtn.addActionListener(this);
+        secSortBtn.addActionListener(this);
+        studSortBtn.addActionListener(this);
+      }
         
 
     @Override
@@ -435,6 +611,12 @@ public class manageCourse extends JFrame implements ActionListener{
             }else{
                 JOptionPane.showMessageDialog(this, "Please Select a Section and a Course First", "Error", JOptionPane.ERROR_MESSAGE);
             }
+        }else if (e.getSource() == sortbtn) {
+            sortCourseTable();
+        } else if (e.getSource() == secSortBtn) {
+            sortSectionTable();
+        } else if (e.getSource() == studSortBtn) {
+            sortStudentEnrollmentTable();
         }
     }
 }

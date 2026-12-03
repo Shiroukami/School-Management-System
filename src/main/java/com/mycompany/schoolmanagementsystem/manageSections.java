@@ -8,76 +8,9 @@ import java.awt.event.WindowEvent;
 import javax.swing.*;
 
 public class manageSections extends JFrame implements ActionListener {
-    private JButton btnBack, btnAdd, btnEdit, btnDelete;
+    private JButton btnBack, btnAdd, btnEdit, btnDelete,btnAttendance;
     private JLabel lblTitle, lblSection, lblInfo;
     private JComboBox<String> cmbSections;
-
-    
-    manageSections() {
-        setTitle("Manage Sections");
-        setSize(520, 320);
-        setLayout(null);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLocationRelativeTo(null);
-        setResizable(false);
-
-        btnBack = new JButton("<- Back");
-        btnBack.setBounds(10, 10, 100, 25);
-        add(btnBack);
-
-        lblTitle = new JLabel("Manage Sections");
-        lblTitle.setFont(new Font("Arial", Font.BOLD, 16));
-        lblTitle.setBounds(180, 42, 200, 30);
-        add(lblTitle);
-
-        lblSection = new JLabel("Select Section:");
-        lblSection.setBounds(40, 95, 110, 25);
-        add(lblSection);
-
-        cmbSections = new JComboBox<>();
-        cmbSections.setBounds(150, 95, 315, 28);
-        add(cmbSections);
-
-        lblInfo = new JLabel("Choose a section to edit or delete, or click Add New.");
-        lblInfo.setBounds(40, 130, 425, 25);
-        add(lblInfo);
-
-        btnAdd = new JButton("Add New");
-        btnAdd.setBounds(40, 185, 125, 45);
-        add(btnAdd);
-
-        btnEdit = new JButton("Edit Selected");
-        btnEdit.setBounds(185, 185, 135, 45);
-        add(btnEdit);
-
-        btnDelete = new JButton("Delete Selected");
-        btnDelete.setBounds(340, 185, 140, 45);
-        add(btnDelete);
-
-        loadSectionsComboBox();
-
-        btnBack.addActionListener(this);
-        btnAdd.addActionListener(this);
-        btnEdit.addActionListener(this);
-        btnDelete.addActionListener(this);
-    }
-
-    private void loadSectionsComboBox() {
-        schoolData.loadSections();
-        cmbSections.removeAllItems();
-
-        if (schoolData.sections != null) {
-            for (sections sec : schoolData.sections) {
-                cmbSections.addItem(sec.getSectionID() + " - " + sec.getSectionName() + " (" + sec.getScheduleDays() + ")");
-            }
-        }
-
-        if (cmbSections.getItemCount() > 0) {
-            cmbSections.setSelectedIndex(0);
-        } else {
-            cmbSections.setSelectedIndex(-1);
-        }
-    }
 
     private String getSelectedSectionID() {
         if (cmbSections.getSelectedIndex() == -1 || cmbSections.getSelectedItem() == null) {
@@ -113,6 +46,77 @@ public class manageSections extends JFrame implements ActionListener {
         });
 
         form.setVisible(true);
+    }
+    
+    manageSections() {
+        setTitle("Manage Sections");
+        setSize(520, 320);
+        setLayout(null);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setResizable(false);
+
+        btnBack = new JButton("<- Back");
+        btnBack.setBounds(10, 10, 100, 25);
+        add(btnBack);
+
+        lblTitle = new JLabel("Manage Sections");
+        lblTitle.setFont(new Font("Arial", Font.BOLD, 16));
+        lblTitle.setBounds(180, 42, 200, 30);
+        add(lblTitle);
+
+        lblSection = new JLabel("Select Section:");
+        lblSection.setBounds(40, 95, 110, 25);
+        add(lblSection);
+
+        cmbSections = new JComboBox<>();
+        cmbSections.setBounds(150, 95, 315, 28);
+        add(cmbSections);
+
+        lblInfo = new JLabel("Choose a section to edit or delete, or click Add New.");
+        lblInfo.setBounds(40, 130, 425, 25);
+        add(lblInfo);
+
+        btnAdd = new JButton("Add New");
+        btnAdd.setBounds(25, 185, 100, 45);
+        add(btnAdd);
+
+        btnEdit = new JButton("Edit Selected");
+        btnEdit.setBounds(130, 185, 110, 45);
+        add(btnEdit);
+
+        btnDelete = new JButton("Delete Selected");
+        btnDelete.setBounds(245, 185, 125, 45);
+        add(btnDelete);
+        
+        btnAttendance = new JButton("Attendance");
+        btnAttendance.setBounds(375, 185, 100, 45);
+        add(btnAttendance);
+
+        loadSectionsComboBox();
+
+        btnBack.addActionListener(this);
+        btnAdd.addActionListener(this);
+        btnEdit.addActionListener(this);
+        btnDelete.addActionListener(this);
+        btnAttendance.addActionListener(this);
+    }
+
+    private void loadSectionsComboBox() {
+        schoolData.loadSections();
+        cmbSections.removeAllItems();
+
+        if (schoolData.sections != null) {
+            for (sections sec : schoolData.sections) {
+                cmbSections.addItem(sec.getSectionID() + " - " + sec.getSectionName() + " (" + sec.getScheduleDays() + ")");
+            }
+        }
+
+        if (cmbSections.getItemCount() > 0) {
+            cmbSections.setSelectedIndex(0);
+        } else {
+            cmbSections.setSelectedIndex(-1);
+        }
     }
 
     @Override
@@ -151,6 +155,22 @@ public class manageSections extends JFrame implements ActionListener {
                     schoolData.deleteSectionToDatabase(sectionID);
                     JOptionPane.showMessageDialog(this, "Section deleted successfully!", "Info", JOptionPane.INFORMATION_MESSAGE);
                     loadSectionsComboBox();
+                }
+            } else {
+                JOptionPane.showMessageDialog(this, "Please select a section first.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+            
+        }else if(e.getSource() == btnAttendance){
+            String sectionID = getSelectedSectionID();
+            if (sectionID != null) {
+                schoolData.loadSections();
+                sections selected = findSectionByID(sectionID);
+                if (selected != null) {
+                    manageAttendance mA = new manageAttendance(sectionID, sectionID, sectionID);
+                    mA.setVisible(true);
+                    this.dispose();
+                } else {
+                    JOptionPane.showMessageDialog(this, "Selected section was not found.", "Error", JOptionPane.ERROR_MESSAGE);
                 }
             } else {
                 JOptionPane.showMessageDialog(this, "Please select a section first.", "Error", JOptionPane.ERROR_MESSAGE);

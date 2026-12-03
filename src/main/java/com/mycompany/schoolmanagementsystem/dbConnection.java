@@ -54,9 +54,12 @@
 
                 "CREATE TABLE IF NOT EXISTS attendance ("
                 + "attendance_id INT AUTO_INCREMENT PRIMARY KEY, "
-                + "student_id VARCHAR(20), "
-                + "date DATE, " + "status VARCHAR(20), "
-                + "FOREIGN KEY (student_id) REFERENCES students(student_id));",
+                + "student_id VARCHAR(20) NOT NULL, "
+                + "section_id VARCHAR(20) NOT NULL, "
+                + "attendance_date VARCHAR(20) NOT NULL, "
+                + "status CHAR(1) NOT NULL CHECK (status IN ('A', 'P')), "
+                + "UNIQUE KEY uq_student_section_date (student_id, section_id, attendance_date)"
+                + ")",
 
                 "CREATE TABLE IF NOT EXISTS grades ("
                 + "grade_id INT AUTO_INCREMENT PRIMARY KEY, "
@@ -65,7 +68,6 @@
                 + "grade_value DECIMAL(4,2), "
                 + "FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE, "
                 + "FOREIGN KEY (course_id) REFERENCES courses(course_id) ON DELETE CASCADE);"
-
 
             };
 

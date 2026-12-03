@@ -275,7 +275,106 @@ public class schoolData {
             e.printStackTrace();
         }
     }
+    //Attendance
+    public static Map<String, String> loadAttendanceForSectionMonth(String sectionId, String yearMonthPrefix) {
+    Map<String, String> attendanceMap = new HashMap<>();
+        String sql = "SELECT student_id, attendance_date, status FROM attendance "
+                   + "WHERE section_id = ? AND attendance_date LIKE ?";
+
+        try (Connection kon = dbConnection.getConnections();
+             PreparedStatement pstmt = kon.prepareStatement(sql)) {
+
+            pstmt.setString(1, sectionId);
+            pstmt.setString(2, yearMonthPrefix + "%");
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    int studentId = rs.getInt("student_id");
+                    String attendanceDate = rs.getString("attendance_date");
+                    String status = rs.getString("status");
+                    attendanceMap.put(studentId + "|" + attendanceDate, status);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return attendanceMap;
+    }
     
+    public static void saveOrUpdateAttendance(int studentId, String sectionId, String attendanceDate, String status) {
+        String sql = "INSERT INTO attendance (student_id, section_id, attendance_date, status) "
+                   + "VALUES (?, ?, ?, ?) "
+                   + "ON DUPLICATE KEY UPDATE status = VALUES(status)";
+
+        try (Connection kon = dbConnection.getConnections();
+             PreparedStatement pstmt = kon.prepareStatement(sql)) {
+
+            pstmt.setInt(1, studentId);
+            pstmt.setString(2, sectionId);
+            pstmt.setString(3, attendanceDate);
+            pstmt.setString(4, status);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+    
+    public static void updateAttendanceStatus(int studentId, String sectionId, String attendanceDate, String status) {
+        String sql = "UPDATE attendance SET status = ? "
+                   + "WHERE student_id = ? AND section_id = ? AND attendance_date = ?";
+
+        try (Connection kon = dbConnection.getConnections();
+             PreparedStatement pstmt = kon.prepareStatement(sql)) {
+
+            pstmt.setString(1, status);
+            pstmt.setInt(2, studentId);
+            pstmt.setString(3, sectionId);
+            pstmt.setString(4, attendanceDate);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+    
+    public static void deleteAttendanceRecord(int studentId, String sectionId, String attendanceDate) {
+        String sql = "DELETE FROM attendance "
+                   + "WHERE student_id = ? AND section_id = ? AND attendance_date = ?";
+
+        try (Connection kon = dbConnection.getConnections();
+             PreparedStatement pstmt = kon.prepareStatement(sql)) {
+
+            pstmt.setInt(1, studentId);
+            pstmt.setString(2, sectionId);
+            pstmt.setString(3, attendanceDate);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+    
+    public static Map<Integer, int[]> getAttendanceCountsByStudent() {
+        Map<Integer, int[]> countsMap = new HashMap<>();
+        String sql = "SELECT student_id, "
+                   + "SUM(CASE WHEN UPPER(status) = 'P' THEN 1 ELSE 0 END) AS present_cnt, "
+                   + "SUM(CASE WHEN UPPER(status) = 'A' THEN 1 ELSE 0 END) AS absent_cnt "
+                   + "FROM attendance GROUP BY student_id";
+
+        try (Connection kon = dbConnection.getConnections();
+             PreparedStatement pstmt = kon.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+
+            while (rs.next()) {
+                int studentId = rs.getInt("student_id");
+                int presentCount = rs.getInt("present_cnt");
+                int absentCount = rs.getInt("absent_cnt");
+                countsMap.put(studentId, new int[]{presentCount, absentCount});
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return countsMap;
+    }
+
     //Sorter
     public static <T> void bubbleSort(java.util.List<T> list, java.util.Comparator<T> comparator, boolean ascending){
         if(list == null || list.size() <= 1 || comparator == null){

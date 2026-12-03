@@ -3,6 +3,7 @@ package com.mycompany.schoolmanagementsystem;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.text.MessageFormat;
 import javax.swing.*;
 import javax.swing.event.TableModelEvent;
 import javax.swing.table.DefaultTableModel;
@@ -534,6 +535,32 @@ public class manageGrades extends JFrame implements ActionListener {
                 loadGradesTable((int) studentstblmdl.getValueAt(selectedRow, 0));
             } else {
                 gradestblmodel.setRowCount(0);
+            }
+            
+        }else if(e.getSource() == printbtn){
+            int studentselected = studenttbl.getSelectedRow();
+            if(studentselected != -1){
+                if(gradestblmodel.getRowCount() != 0){
+                    String studentID = String.valueOf(studentstblmdl.getValueAt(studentselected, 0));
+                    String studentName = (String) studenttbl.getValueAt(studentselected, 1);
+                    try {
+                        MessageFormat header = new MessageFormat("Grades - " + studentName + " (ID: " + studentID + ")");
+                        MessageFormat footer = new MessageFormat("Page {0}");
+                        boolean complete = gradestbl.print(JTable.PrintMode.FIT_WIDTH, header, footer);
+
+                        if (complete) {
+                            JOptionPane.showMessageDialog(this, "Grades sent to printer.", "Print Complete", JOptionPane.INFORMATION_MESSAGE);
+                        } else {
+                            JOptionPane.showMessageDialog(this, "Printing was canceled.", "Canceled", JOptionPane.INFORMATION_MESSAGE);
+                        }
+                    } catch (java.awt.print.PrinterException ex) {
+                        JOptionPane.showMessageDialog(this, "Unable to print grades: " + ex.getMessage(), "Print Error", JOptionPane.ERROR_MESSAGE);
+                    }
+                }else{
+                    JOptionPane.showMessageDialog(this, "No grades available to print.", "Nothing to Print", JOptionPane.INFORMATION_MESSAGE);
+                }     
+            }else{
+                JOptionPane.showMessageDialog(this, "Please Select A student First", "No Selected Student", JOptionPane.INFORMATION_MESSAGE);
             }
         }
     }

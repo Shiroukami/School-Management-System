@@ -12,10 +12,14 @@ public class manageReports extends JFrame implements ActionListener{
     private JButton homebtn,exportbtn,printbtn,genreport;
     private JLabel title,reporttext,preview;
     private JComboBox <String> reportcmb;
-    private static final String[] reporttypes = {"Attendance & Performance Report", "Detailed Student Attendance", "Course Grade Performance"};//might change later?
-    private DefaultTableModel tablemodel;
-    private JScrollPane sp;
-    private JTable table;
+    private static final String[] tblcol = {"Metric / Category", "Count / Average", "Remarks"}, 
+            tblcol1 = {"Student ID", "Student Name", "Section / Program", "Present", "Absent", "Attendance %"}, 
+            tblcol2 = {"Course Code", "Course Title", "Students Graded", "Average Grade", "Remarks"};
+    private DefaultTableModel modelAttendancePerf, modelDetailedAttendance, modelCourseGrades;
+    private JScrollPane spAttendancePerf,spDetailedAttendance,spCourseGrades;
+    private JPanel pnlAttendancePerf,pnlDetailedAttendance,pnlCourseGrades;
+    private JTable tblAttendancePerf, tblDetailedAttendance, tblCourseGrades;
+    private JTabbedPane tabReports;
     private static final String[] tablecol = {"Metric / Category", "Count / Average"};
     
     manageReports(){
@@ -27,52 +31,62 @@ public class manageReports extends JFrame implements ActionListener{
         setResizable(false);//No more fullscreen
         
         homebtn = new JButton("<- Back To Home");
-        homebtn.setFont(new Font("Arial", Font.BOLD, 12));
-        homebtn.setBounds(10, 20, 150, 50);
+        homebtn.setBounds(15, 15, 145, 50);
         add(homebtn);
        
         title = new JLabel("Report Management");
         title.setFont(new Font("Arial", Font.BOLD, 18));
-        title.setBounds(430, 20, 250, 50);
+        title.setBounds(440, 25, 250, 30);
         add(title);
         
-        reporttext = new JLabel("Report Types");
-        reporttext.setFont(new Font("Arial", Font.BOLD, 13));
-        reporttext.setBounds(40, 100, 90, 25);
-        add(reporttext);
-        
-        reportcmb = new JComboBox<>(reporttypes);
-        reportcmb.setBounds(135, 100, 250, 25);
-        add(reportcmb);
-        
         genreport = new JButton("Generate report");
-        genreport.setBounds(770, 125, 150, 27);
-        genreport.setFont(new Font("Arial", Font.BOLD, 12));
+        genreport.setBounds(880, 85, 165, 35);
         add(genreport);
         
-        preview = new JLabel("Report Preview Area");
-        preview.setFont(new Font("Arial", Font.BOLD, 13));
-        preview.setBounds(40, 150, 200, 20);
-        add(preview);
+        tabReports = new JTabbedPane();
+        tabReports.setBounds(25, 130, 1020, 475);
         
-        tablemodel = new DefaultTableModel(tablecol,0);
-        table = new JTable(tablemodel);
-        table.setFillsViewportHeight(true);
-        sp = new JScrollPane(table);
-        sp.setBounds(40, 175, 1000, 410);
-        add(sp);
+        pnlAttendancePerf = new JPanel(null);
+        modelAttendancePerf = new DefaultTableModel(tblcol, 0);
+        tblAttendancePerf = new JTable(modelAttendancePerf);
+        tblAttendancePerf.setFillsViewportHeight(true);
+        spAttendancePerf = new JScrollPane(tblAttendancePerf);
+        spAttendancePerf.setBounds(10, 10, 995, 420);
+        pnlAttendancePerf.add(spAttendancePerf);
+        
+        pnlDetailedAttendance = new JPanel(null);
+        modelDetailedAttendance = new DefaultTableModel(tblcol1, 0);
+        tblDetailedAttendance = new JTable(modelDetailedAttendance);
+        tblDetailedAttendance.setFillsViewportHeight(true);
+        spDetailedAttendance = new JScrollPane(tblDetailedAttendance);
+        spDetailedAttendance.setBounds(10, 10, 995, 420);
+        pnlDetailedAttendance.add(spDetailedAttendance);
+        
+        pnlCourseGrades = new JPanel(null);
+        modelCourseGrades = new DefaultTableModel(tblcol2, 0);
+        tblCourseGrades = new JTable(modelCourseGrades);
+        tblCourseGrades.setFillsViewportHeight(true);
+        spCourseGrades = new JScrollPane(tblCourseGrades);
+        spCourseGrades.setBounds(10, 10, 995, 420);
+        pnlCourseGrades.add(spCourseGrades);
+        
+        tabReports.addTab("Attendance & Performance Report", pnlAttendancePerf);
+        tabReports.addTab("Detailed Student Attendance", pnlDetailedAttendance);
+        tabReports.addTab("Course Grade Performance", pnlCourseGrades);
+        add(tabReports);
         
         exportbtn = new JButton("Export to CSV / Text");
-        exportbtn.setBounds(680, 610, 170, 40);
-        exportbtn.setFont(new Font("Arial", Font.BOLD, 12));
+        exportbtn.setBounds(680, 620, 175, 40);
         add(exportbtn);
-        
+
         printbtn = new JButton("Print Report");
-        printbtn.setBounds(870, 610, 170, 40);
-        printbtn.setFont(new Font("Arial", Font.BOLD, 12));
+        printbtn.setBounds(870, 620, 175, 40);
         add(printbtn);
         
         homebtn.addActionListener(this);
+        genreport.addActionListener(this);
+        exportbtn.addActionListener(this);
+        printbtn.addActionListener(this);
     }
 
     @Override

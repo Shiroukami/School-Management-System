@@ -11,6 +11,7 @@ public class schoolData {
     public static ArrayList<courses> courses = new ArrayList<>();
     public static ArrayList<sections> sections = new ArrayList<>();
     public static ArrayList<grades> grades = new ArrayList<>();
+    public static ArrayList<attendance> attendance = new ArrayList<>();
     
 
     //Students
@@ -276,9 +277,33 @@ public class schoolData {
         }
     }
     //Attendance
-    public static Map<String, String> loadAttendanceForSectionMonth(String sectionId, String yearMonthPrefix) {
-    Map<String, String> attendanceMap = new HashMap<>();
-        String sql = "SELECT student_id, attendance_date, status FROM attendance "
+    public static void loadAllAttendance() {
+        attendance.clear();
+        String sql = "SELECT attendance_id, student_id, section_id, attendance_date, status FROM attendance";
+        try (Connection kon = dbConnection.getConnections();
+             PreparedStatement pstmt = kon.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                attendance.add(new attendance(
+                    rs.getInt("attendance_id"),
+                    rs.getInt("student_id"),
+                    rs.getString("section_id"),
+                    rs.getString("attendance_date"),
+                    rs.getString("status")
+                ));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+  
+    public static void loadAttendanceForSectionMonth(String sectionId, String yearMonthPrefix) {
+        if (attendance == null) {
+            attendance = new ArrayList<>();
+        }
+        attendance.clear();
+
+        String sql = "SELECT attendance_id, student_id, section_id, attendance_date, status FROM attendance "
                    + "WHERE section_id = ? AND attendance_date LIKE ?";
 
         try (Connection kon = dbConnection.getConnections();
@@ -289,19 +314,21 @@ public class schoolData {
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    int studentId = rs.getInt("student_id");
-                    String attendanceDate = rs.getString("attendance_date");
-                    String status = rs.getString("status");
-                    attendanceMap.put(studentId + "|" + attendanceDate, status);
+                    attendance.add(new attendance(
+                        rs.getInt("attendance_id"),
+                        rs.getInt("student_id"),
+                        rs.getString("section_id"),
+                        rs.getString("attendance_date"),
+                        rs.getString("status")
+                    ));
                 }
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
-        return attendanceMap;
     }
     
-    public static void saveOrUpdateAttendance(int studentId, String sectionId, String attendanceDate, String status) {
+    public static void addAttendance(int studentId, String sectionId, String attendanceDate, String status) {
         String sql = "INSERT INTO attendance (student_id, section_id, attendance_date, status) "
                    + "VALUES (?, ?, ?, ?) "
                    + "ON DUPLICATE KEY UPDATE status = VALUES(status)";
@@ -313,7 +340,7 @@ public class schoolData {
             pstmt.setString(2, sectionId);
             pstmt.setString(3, attendanceDate);
             pstmt.setString(4, status);
-            pstmt.executeUpdate();
+            pstmt.executeUpdate();   
         } catch (SQLException e) {
             e.printStackTrace();
         }
@@ -350,29 +377,6 @@ public class schoolData {
         } catch (SQLException e) {
             e.printStackTrace();
         }
-    }
-    
-    public static Map<Integer, int[]> getAttendanceCountsByStudent() {
-        Map<Integer, int[]> countsMap = new HashMap<>();
-        String sql = "SELECT student_id, "
-                   + "SUM(CASE WHEN UPPER(status) = 'P' THEN 1 ELSE 0 END) AS present_cnt, "
-                   + "SUM(CASE WHEN UPPER(status) = 'A' THEN 1 ELSE 0 END) AS absent_cnt "
-                   + "FROM attendance GROUP BY student_id";
-
-        try (Connection kon = dbConnection.getConnections();
-             PreparedStatement pstmt = kon.prepareStatement(sql);
-             ResultSet rs = pstmt.executeQuery()) {
-
-            while (rs.next()) {
-                int studentId = rs.getInt("student_id");
-                int presentCount = rs.getInt("present_cnt");
-                int absentCount = rs.getInt("absent_cnt");
-                countsMap.put(studentId, new int[]{presentCount, absentCount});
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return countsMap;
     }
 
     //Sorter

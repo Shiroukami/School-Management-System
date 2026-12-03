@@ -5,8 +5,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
+
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -31,9 +30,26 @@ public class manageAttendance extends JFrame implements ActionListener{
 
     private final List<LocalDate> currentClassDates = new ArrayList<>();
     private final List<Integer> studentIds = new ArrayList<>();
-
+    private boolean showingError = false;
     private static final DateTimeFormatter HEADER_FMT = DateTimeFormatter.ofPattern("MMM dd (EEE)");
     private static final DateTimeFormatter DB_DATE_FMT = DateTimeFormatter.ISO_LOCAL_DATE;
+    
+    
+    
+    
+    private String findAttendanceStatus(int stuId, String dbDate) {
+        if (schoolData.attendance == null) {
+            return "";
+        }
+        for (attendance att : schoolData.attendance) {
+            if (att.getStudentID() == stuId
+                    && sectionId.equalsIgnoreCase(att.getSectionID())
+                    && dbDate.equals(att.getAttendanceDate())) {
+                return att.getStatus() == null ? "" : att.getStatus().trim().toUpperCase();
+            }
+        }
+        return "";
+    }
     
     private boolean matchesScheduleDay(DayOfWeek dayOfWeek) {
         if (scheduleDays.isEmpty()) {
@@ -65,33 +81,32 @@ public class manageAttendance extends JFrame implements ActionListener{
     }
     
     private void loadStudentsAndAttendance(YearMonth ym) {
-        studentIds.clear();
-        schoolData.loadStudents();
+    studentIds.clear();
+    schoolData.loadStudents();
 
-        String yearMonthPrefix = String.format("%04d-%02d", ym.getYear(), ym.getMonthValue());
-        Map<String, String> savedRecords = schoolData.loadAttendanceForSectionMonth(sectionId, yearMonthPrefix);
+    String yearMonthPrefix = String.format("%04d-%02d", ym.getYear(), ym.getMonthValue());
+    schoolData.loadAttendanceForSectionMonth(sectionId, yearMonthPrefix);
 
-        if (schoolData.students != null) {
-            for (students s : schoolData.students) {
-                String stuSectionId = s.getSectionID() == null ? "" : s.getSectionID().trim();
-                if (sectionId.equalsIgnoreCase(stuSectionId)) {
-                    int stuId = s.getStudentID();
-                    String stuName = formatStudentName(s);
+    if (schoolData.students != null) {
+        for (students s : schoolData.students) {
+            String stuSectionId = s.getSectionID() == null ? "" : s.getSectionID().trim();
+            if (sectionId.equalsIgnoreCase(stuSectionId)) {
+                int stuId = s.getStudentID();
+                String stuName = formatStudentName(s);
 
-                    studentIds.add(stuId);
-                    Object[] row = new Object[currentClassDates.size() + 1];
-                    row[0] = stuId + " - " + stuName;
+                studentIds.add(stuId);
+                Object[] row = new Object[currentClassDates.size() + 1];
+                row[0] = stuId + " - " + stuName;
 
-                    for (int i = 0; i < currentClassDates.size(); i++) {
-                        String dbDate = currentClassDates.get(i).format(DB_DATE_FMT);
-                        String savedStatus = savedRecords.get(stuId + "|" + dbDate);
-                        row[i + 1] = savedStatus != null ? savedStatus : "";
-                    }
-                    tableModel.addRow(row);
+                for (int i = 0; i < currentClassDates.size(); i++) {
+                    String dbDate = currentClassDates.get(i).format(DB_DATE_FMT);
+                    row[i + 1] = findAttendanceStatus(stuId, dbDate);
                 }
+                tableModel.addRow(row);
             }
         }
     }
+}
     
     private void rebuildGrid() {
         int month = monthCombo.getSelectedIndex() + 1;
@@ -114,11 +129,6 @@ public class manageAttendance extends JFrame implements ActionListener{
 
         tableModel = new DefaultTableModel(columns.toArray(new String[0]), 0) {
             @Override
-            public boolean isCellEditable(int row, int column) {
-                return column > 0;
-            }
-
-            @Override
             public void setValueAt(Object aValue, int row, int column) {
                 if (column == 0) {
                     super.setValueAt(aValue, row, column);
@@ -127,17 +137,18 @@ public class manageAttendance extends JFrame implements ActionListener{
                 String raw = aValue == null ? "" : aValue.toString().trim().toUpperCase();
                 if (raw.isEmpty() || "A".equals(raw) || "P".equals(raw)) {
                     super.setValueAt(raw, row, column);
-                } else {
-                    JOptionPane.showMessageDialog(
-                        manageAttendance.this,
-                        "Only 'A' (Absent) or 'P' (Present) is allowed.",
-                        "Invalid Entry",
-                        JOptionPane.WARNING_MESSAGE
-                    );
+                } else if (!showingError) {
+                    showingError = true;
+                    try {
+                        JOptionPane.showMessageDialog(manageAttendance.this,
+                            "Only 'A' (Absent) or 'P' (Present) is allowed.",
+                            "Invalid Entry", JOptionPane.WARNING_MESSAGE);
+                    } finally {
+                        showingError = false;
+                    }
                 }
             }
         };
-
         attendanceTable.setModel(tableModel);
         attendanceTable.getColumnModel().getColumn(0).setPreferredWidth(220);
         for (int col = 1; col < attendanceTable.getColumnCount(); col++) {
@@ -146,9 +157,6 @@ public class manageAttendance extends JFrame implements ActionListener{
 
         loadStudentsAndAttendance(ym);
     }
-    
-    
-    
     manageAttendance(String sectionId, String sectionName, String scheduleDays) {
         this.sectionId = sectionId;
         this.sectionName = sectionName;
@@ -228,9 +236,9 @@ public class manageAttendance extends JFrame implements ActionListener{
         if(e.getSource() == btnLoadDates){
             rebuildGrid();
         
-        }else if(e.getSource() == btnSave){
+        }else if (e.getSource() == btnSave) {
             if (attendanceTable.isEditing()) {
-            attendanceTable.getCellEditor().stopCellEditing();
+                attendanceTable.getCellEditor().stopCellEditing();
             }
             int savedCount = 0;
             int deletedCount = 0;
@@ -242,7 +250,7 @@ public class manageAttendance extends JFrame implements ActionListener{
                     String status = cellObj == null ? "" : cellObj.toString().trim().toUpperCase();
 
                     if ("A".equals(status) || "P".equals(status)) {
-                        schoolData.saveOrUpdateAttendance(stuId, sectionId, dbDate, status);
+                        schoolData.addAttendance(stuId, sectionId, dbDate, status);
                         savedCount++;
                     } else {
                         schoolData.deleteAttendanceRecord(stuId, sectionId, dbDate);
@@ -250,8 +258,8 @@ public class manageAttendance extends JFrame implements ActionListener{
                     }
                 }
             }
-            JOptionPane.showMessageDialog(
-                this,"Attendance saved! (" + savedCount + " records saved/updated, " + deletedCount + " blank slots cleared.)","INFO",JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog( this,"Attendance saved! (" + savedCount + " saved, " + deletedCount + " cleared)","Saved", JOptionPane.INFORMATION_MESSAGE
+            );
         }
     }
 }

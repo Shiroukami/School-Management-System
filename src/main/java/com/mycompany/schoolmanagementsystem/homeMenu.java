@@ -9,6 +9,17 @@ public class homeMenu extends JFrame implements ActionListener{
     private JLabel title, studcnt, coursecnt, subtitle;
     private JButton manageStud, manageCourse, manageGrades, genReport,addSections;
     
+    public void refreshCounts() {
+        schoolData.loadStudents();
+        schoolData.loadSections();
+
+        int studentCount = schoolData.students == null ? 0 : schoolData.students.size();
+        int sectionCount = schoolData.sections == null ? 0 : schoolData.sections.size();
+
+        studcnt.setText("Total Students: " + studentCount);
+        coursecnt.setText("Sections: " + sectionCount);
+    }
+    
     homeMenu(){
         
         //Window settings
@@ -18,6 +29,17 @@ public class homeMenu extends JFrame implements ActionListener{
         setLayout(null);
         setLocationRelativeTo(null);//center
         setResizable(false);//No more fullscreen
+
+        addWindowFocusListener(new java.awt.event.WindowFocusListener() {
+            @Override
+            public void windowGainedFocus(java.awt.event.WindowEvent e) {
+                refreshCounts();
+            }
+
+            @Override
+            public void windowLostFocus(java.awt.event.WindowEvent e) {
+            }
+        });
         
         //Title
         title = new JLabel("School Management Sytem");
@@ -27,15 +49,17 @@ public class homeMenu extends JFrame implements ActionListener{
         add(title);
         
         //Counters
-        studcnt = new JLabel("Total Students: ");
-        studcnt.setFont(new Font("Arial", Font.BOLD, 18));
-        studcnt.setBounds(200, 85, 300, 100);
+        studcnt = new JLabel("Total Students: 0");
+        studcnt.setFont(new Font("Arial", Font.BOLD, 16));
+        studcnt.setBounds(210, 145, 240, 30);
         add(studcnt);
         
         coursecnt = new JLabel("Sections: ");
         coursecnt.setFont(new Font("Arial", Font.BOLD, 18));
-        coursecnt.setBounds(560, 85, 300, 100);
+        coursecnt.setBounds(560, 145, 240, 30);
         add(coursecnt);
+        
+        refreshCounts();
         
         //Buttons
         subtitle = new JLabel("Quick Actions: ");

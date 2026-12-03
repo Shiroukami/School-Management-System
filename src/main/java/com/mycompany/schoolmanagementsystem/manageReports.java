@@ -13,7 +13,7 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.text.MessageFormat;
-import java.time.LocalDate;
+
 
 public class manageReports extends JFrame implements ActionListener{
     private JButton homebtn,exportbtn,printbtn;
@@ -100,34 +100,71 @@ public class manageReports extends JFrame implements ActionListener{
     }
     
     private void loadAttendancePerformance() {
-        modelAttendancePerf.setRowCount(0);
-        schoolData.loadStudents();
-        schoolData.loadAllAttendance();
-        int totalStudents = schoolData.students == null ? 0 : schoolData.students.size();
-        int totalPresent = 0;
-        int totalAbsent = 0;
+    modelAttendancePerf.setRowCount(0);
+    schoolData.loadStudents();
+    schoolData.loadAllAttendance();
+    java.util.Set<Integer> activeStudentIds = new java.util.HashSet<>();
+    if (schoolData.students != null) {
+        for (students s : schoolData.students) {
+            activeStudentIds.add(s.getStudentID());
+        }
+    }
 
-        if (schoolData.attendance != null) {
-            for (attendance att : schoolData.attendance) {
-                String st = att.getStatus() == null ? "" : att.getStatus().trim().toUpperCase();
-                if ("P".equals(st)) totalPresent++;
-                else if ("A".equals(st)) totalAbsent++;
+    int currentPresent = 0;
+    int currentAbsent = 0;
+    int allTimePresent = 0;
+    int allTimeAbsent = 0;
+
+    if (schoolData.attendance != null) {
+        for (attendance att : schoolData.attendance) {
+            String st = att.getStatus() == null ? "" : att.getStatus().trim().toUpperCase();
+            boolean isP = "P".equals(st);
+            boolean isA = "A".equals(st);
+
+            if (isP) {
+                allTimePresent++;
+            } else if (isA) {
+                allTimeAbsent++;
+            }
+
+            if (activeStudentIds.contains(att.getStudentID())) {
+                if (isP) {
+                    currentPresent++;
+                } else if (isA) {
+                    currentAbsent++;
+                }
             }
         }
+    }
 
-        int totalRecords = totalPresent + totalAbsent;
-        double overallRate = totalRecords == 0 ? 0.0 : (totalPresent * 100.0) / totalRecords;
-        String rateRemark = totalRecords == 0
-                ? "No attendance recorded"
-                : (overallRate >= 85.0 ? "Good attendance" : "Needs attention");
+        int currentTotal = currentPresent + currentAbsent;
+        double currentRate = currentTotal == 0 ? 0.0 : (currentPresent * 100.0) / currentTotal;
+        String currentRemark = currentTotal == 0
+                ? "No attendance for active students"
+                : (currentRate >= 85.0 ? "Good attendance" : "Needs attention");
 
-        modelAttendancePerf.addRow(new Object[]{"Total Students", totalStudents, "Registered in system"});
-        modelAttendancePerf.addRow(new Object[]{"Total Present ('P')", totalPresent, "Recorded present sessions"});
-        modelAttendancePerf.addRow(new Object[]{"Total Absent ('A')", totalAbsent, "Recorded absent sessions"});
+        int allTimeTotal = allTimePresent + allTimeAbsent;
+        double allTimeRate = allTimeTotal == 0 ? 0.0 : (allTimePresent * 100.0) / allTimeTotal;
+        String allTimeRemark = allTimeTotal == 0
+                ? "No historical attendance"
+                : (allTimeRate >= 85.0 ? "Good overall history" : "Needs attention");
+
+        modelAttendancePerf.addRow(new Object[]{"Current Students", activeStudentIds.size(), "Active registered students"});
+        modelAttendancePerf.addRow(new Object[]{"Current Present ('P')", currentPresent, "Active students present"});
+        modelAttendancePerf.addRow(new Object[]{"Current Absent ('A')", currentAbsent, "Active students absent"});
         modelAttendancePerf.addRow(new Object[]{
-            "Overall Attendance Rate",
-            totalRecords == 0 ? "N/A" : String.format("%.1f%%", overallRate),
-            rateRemark
+            "Current Attendance Rate",
+            currentTotal == 0 ? "N/A" : String.format("%.1f%%", currentRate),
+            currentRemark
+        });
+        modelAttendancePerf.addRow(new Object[]{"", "", ""});
+        modelAttendancePerf.addRow(new Object[]{"All-Time Total Records", allTimeTotal, "All recorded P/A entries"});
+        modelAttendancePerf.addRow(new Object[]{"All-Time Present ('P')", allTimePresent, "All recorded present sessions"});
+        modelAttendancePerf.addRow(new Object[]{"All-Time Absent ('A')", allTimeAbsent, "All recorded absent sessions"});
+        modelAttendancePerf.addRow(new Object[]{
+            "All-Time Attendance Rate",
+            allTimeTotal == 0 ? "N/A" : String.format("%.1f%%", allTimeRate),
+            allTimeRemark
         });
     }
     

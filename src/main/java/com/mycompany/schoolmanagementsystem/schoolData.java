@@ -13,7 +13,7 @@ public class schoolData {
     public static ArrayList<grades> grades = new ArrayList<>();
     public static ArrayList<attendance> attendance = new ArrayList<>();
     
-
+    
     //Students
     public static void loadStudents(){
         students.clear();

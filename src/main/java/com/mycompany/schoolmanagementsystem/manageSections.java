@@ -32,6 +32,23 @@ public class manageSections extends JFrame implements ActionListener {
         }
         return null;
     }
+    
+    private void loadSectionsComboBox() {
+        schoolData.loadSections();
+        cmbSections.removeAllItems();
+
+        if (schoolData.sections != null) {
+            for (sections sec : schoolData.sections) {
+                cmbSections.addItem(sec.getSectionID() + " - " + sec.getSectionName() + " (" + sec.getScheduleDays() + ")");
+            }
+        }
+
+        if (cmbSections.getItemCount() > 0) {
+            cmbSections.setSelectedIndex(0);
+        } else {
+            cmbSections.setSelectedIndex(-1);
+        }
+    }
 
     private void openSectionForm(sections sectionToEdit) {
         sectionFillOut form = (sectionToEdit == null)
@@ -100,23 +117,6 @@ public class manageSections extends JFrame implements ActionListener {
         btnEdit.addActionListener(this);
         btnDelete.addActionListener(this);
         btnAttendance.addActionListener(this);
-    }
-
-    private void loadSectionsComboBox() {
-        schoolData.loadSections();
-        cmbSections.removeAllItems();
-
-        if (schoolData.sections != null) {
-            for (sections sec : schoolData.sections) {
-                cmbSections.addItem(sec.getSectionID() + " - " + sec.getSectionName() + " (" + sec.getScheduleDays() + ")");
-            }
-        }
-
-        if (cmbSections.getItemCount() > 0) {
-            cmbSections.setSelectedIndex(0);
-        } else {
-            cmbSections.setSelectedIndex(-1);
-        }
     }
 
     @Override

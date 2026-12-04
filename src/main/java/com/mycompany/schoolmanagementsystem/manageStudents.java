@@ -5,7 +5,7 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.util.*;
 
-public class studentsystem extends JFrame implements ActionListener {
+public class manageStudents extends JFrame implements ActionListener {
 
  
     private JButton btnSearch, btnAdd, btnEdit, btnDelete, btnBack, btnClear;
@@ -15,7 +15,7 @@ public class studentsystem extends JFrame implements ActionListener {
     private static final String[] tblcolstudents = {"Student ID", "Last Name","First Name","Middle Name", "Section"};
     private JTable tblStudents;
     private JScrollPane scrollPane;
-    public static studentsystem instance;
+    public static manageStudents instance;
     private JComboBox<String> cmbSort;
     private JButton btnSort;
     private boolean sortAscending = true;
@@ -102,7 +102,7 @@ public class studentsystem extends JFrame implements ActionListener {
         renderStudentRows(sortedList);
     }
     
-    studentsystem(){
+    manageStudents(){
         
         setTitle("School Management System");
         setSize(1080, 720);

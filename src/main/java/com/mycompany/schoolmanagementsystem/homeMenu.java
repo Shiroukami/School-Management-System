@@ -103,7 +103,7 @@ public class homeMenu extends JFrame implements ActionListener{
     @Override
     public void actionPerformed(ActionEvent e) {
         if(e.getSource() == manageStud ){
-            studentsystem window = new studentsystem();
+            manageStudents window = new manageStudents();
             window.setVisible(true);
             this.dispose();
             

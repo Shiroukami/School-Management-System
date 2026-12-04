@@ -5,7 +5,6 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -33,10 +32,7 @@ public class manageAttendance extends JFrame implements ActionListener{
     private boolean showingError = false;
     private static final DateTimeFormatter HEADER_FMT = DateTimeFormatter.ofPattern("MMM dd (EEE)");
     private static final DateTimeFormatter DB_DATE_FMT = DateTimeFormatter.ISO_LOCAL_DATE;
-    
-    
-    
-    
+
     private String findAttendanceStatus(int stuId, String dbDate) {
         if (schoolData.attendance == null) {
             return "";

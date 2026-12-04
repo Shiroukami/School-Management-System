@@ -1,7 +1,6 @@
 
 package com.mycompany.schoolmanagementsystem;
 
-
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -14,12 +13,11 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.text.MessageFormat;
 
-
 public class manageReports extends JFrame implements ActionListener{
     private JButton homebtn,exportbtn,printbtn;
     private JLabel title;
     private static final String[] tblcol = {"Metric / Category", "Count / Average", "Remarks"}, 
-            tblcol1 = {"Student ID", "Student Name", "Section / Program", "Present", "Absent", "Attendance %"}, 
+            tblcol1 = {"Student ID", "Student Name", "Section", "Present", "Absent", "Attendance %"}, 
             tblcol2 = {"Course ID", "Course Name", "Students Graded", "Average Grade", "Remarks"};
     private DefaultTableModel modelAttendancePerf, modelDetailedAttendance, modelCourseGrades;
     private JScrollPane spAttendancePerf,spDetailedAttendance,spCourseGrades;

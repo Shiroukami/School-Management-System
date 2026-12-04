@@ -53,17 +53,6 @@ public class manageCourse extends JFrame implements ActionListener{
         return val == null ? "" : val.trim();
     }
     
-    private double parseGradeForSort(String text) {
-        String trimmed = safeText(text);
-        if (trimmed.isEmpty()) {
-            return -1.0;
-        }
-        try {
-            return Double.parseDouble(trimmed);
-        } catch (NumberFormatException ex) {
-            return -1.0;
-        }
-    }
     
     private void renderCourseRows(List<courses> list) {
         coursetblmdl.setRowCount(0);
@@ -261,7 +250,7 @@ public class manageCourse extends JFrame implements ActionListener{
         for (int i = 0; i < sectiontblmdl.getRowCount(); i++) {
             rows.add(new Object[]{
                 sectiontblmdl.getValueAt(i, 0),
-                Integer.parseInt(String.valueOf(sectiontblmdl.getValueAt(i, 1)))
+                Integer.valueOf(String.valueOf(sectiontblmdl.getValueAt(i, 1)))
             });
         }
         Comparator<Object[]> comparator = getSectionRowComparator(colIndex);
@@ -287,7 +276,7 @@ public class manageCourse extends JFrame implements ActionListener{
         List<Object[]> rows = new ArrayList<>();
         for (int i = 0; i < studenttblmdl.getRowCount(); i++) {
             rows.add(new Object[]{
-                Integer.parseInt(String.valueOf(studenttblmdl.getValueAt(i, 0))),
+                Integer.valueOf(String.valueOf(studenttblmdl.getValueAt(i, 0))),
                 String.valueOf(studenttblmdl.getValueAt(i, 1)),
                 String.valueOf(studenttblmdl.getValueAt(i, 2))
             });
@@ -530,7 +519,6 @@ public class manageCourse extends JFrame implements ActionListener{
             String newcourseName = coursenametf.getText();
             if(rowselected != -1 && upispressed){
                 if(!newcourseID.isEmpty() && !newcourseName.isEmpty() && originalCourseID != null){
-                    String courseID = courseIDtf.getText();
                     courses selectedcourse = null;
                     for(courses c : schoolData.courses ){
                         if (c.getCourseID().equals(originalCourseID)) {
@@ -637,7 +625,7 @@ public class manageCourse extends JFrame implements ActionListener{
             int sectionrowselected = sectiontbl.getSelectedRow();
             
             if(sectionrowselected != -1 && coursecmb.getSelectedIndex() != -1){
-                int studentID = 0;
+                int studentID;
                 String label = coursecmb.getSelectedItem().toString().trim();
                 int lastSep = label.lastIndexOf(" - ");
                 String courseID = (lastSep != -1) ? label.substring(0, lastSep).trim() : label;
@@ -659,7 +647,7 @@ public class manageCourse extends JFrame implements ActionListener{
             int sectionrowselected = sectiontbl.getSelectedRow();
             
             if(sectionrowselected != -1 && coursecmb.getSelectedIndex() != -1){
-                int studentID = 0;
+                int studentID;
                 String label = coursecmb.getSelectedItem().toString().trim();
                 int lastSep = label.lastIndexOf(" - ");
                 String courseID = (lastSep != -1) ? label.substring(0, lastSep).trim() : label;

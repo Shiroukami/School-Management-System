@@ -173,7 +173,7 @@ public class manageGrades extends JFrame implements ActionListener {
         List<Object[]> rows = new ArrayList<>();
         for (int i = 0; i < studentstblmdl.getRowCount(); i++) {
             rows.add(new Object[]{
-                Integer.parseInt(String.valueOf(studentstblmdl.getValueAt(i, 0))),
+                Integer.valueOf(String.valueOf(studentstblmdl.getValueAt(i, 0))),
                 String.valueOf(studentstblmdl.getValueAt(i, 1))
             });
         }

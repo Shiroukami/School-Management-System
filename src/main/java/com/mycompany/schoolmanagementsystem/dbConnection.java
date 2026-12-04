@@ -1,5 +1,4 @@
     package com.mycompany.schoolmanagementsystem;
-    import com.mysql.cj.util.DnsSrv;
     import java.sql.*;
     public class dbConnection {
         private static final String URL = "jdbc:mysql://localhost:3306/";

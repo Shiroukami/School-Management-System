@@ -103,12 +103,12 @@ public class fillOut extends JFrame implements ActionListener{
                     schoolData.updateStudentToDatabase(editingStudentId, slname, sfname, smname,secID);
                     JOptionPane.showMessageDialog(this,"Succesfully edited student " + editingStudentId  , "INFO", JOptionPane.INFORMATION_MESSAGE);
                     this.dispose();
-                    studentsystem.instance.tableLoadStudents();
+                    manageStudents.instance.tableLoadStudents();
                 }else{
                    schoolData.addStudentToDatabase(slname, sfname, smname, secID);
                     JOptionPane.showMessageDialog(this,slname +", "+ sfname + ""+smname+". is Successfully enrolled to "+ secID   , "INFO", JOptionPane.INFORMATION_MESSAGE);
                     this.dispose();
-                    studentsystem.instance.tableLoadStudents(); 
+                    manageStudents.instance.tableLoadStudents(); 
                 }
              
             }else{
